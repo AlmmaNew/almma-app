@@ -130,6 +130,7 @@ input,select,textarea{padding:8px 10px;border:1px solid var(--border);border-rad
 </div>
 
 <script>
+const DIAS_QR_DECA = 30;   // días que vale el QR de cada hoja (el almacén de DeCA es privado desde el 28-11-2026)
 const client = supabase.createClient(
   "https://uamgbtbsxbrgymhqalak.supabase.co",
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVhbWdidGJzeGJyZ3ltaHFhbGFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzMTMyOTIsImV4cCI6MjA5OTg4OTI5Mn0.0OClM8yZmfkiXynOkGLQiLRX-XZjkkP63z5UfIgck8k"
@@ -295,9 +296,15 @@ async function generarDeca() {
       const copiadas = await nuevoDoc.copyPages(srcDoc, grupo.paginas);
       copiadas.forEach(p => nuevoDoc.addPage(p));
 
-      const rutaArchivo = `${Date.now()}-${grupo.nombre.replace(/[^a-zA-Z0-9._-]/g, "_")}.pdf`;
-      const { data: urlData } = client.storage.from("deca-documentos").getPublicUrl(rutaArchivo);
-      const urlPublica = urlData.publicUrl;
+      const rutaArchivo = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}-${grupo.nombre.replace(/[^a-zA-Z0-9._-]/g, "_")}.pdf`;
+      // Almacén privado (desde el 28-11-2026): el QR lleva un enlace firmado que caduca a los DIAS_QR_DECA días.
+      // Para firmarlo el archivo tiene que existir: se sube un PDF vacío y luego se sustituye.
+      const { error: err0 } = await client.storage.from("deca-documentos")
+        .upload(rutaArchivo, new Blob(["%PDF-1.4\n%%EOF"], { type: "application/pdf" }), { contentType: "application/pdf" });
+      if (err0) throw err0;
+      const { data: firmado, error: errFirma } = await client.storage.from("deca-documentos").createSignedUrl(rutaArchivo, DIAS_QR_DECA * 86400);
+      if (errFirma) { await client.storage.from("deca-documentos").remove([rutaArchivo]); throw errFirma; }
+      const urlPublica = firmado.signedUrl;
 
       const qrDataUrl = generarQrDataUrl(urlPublica, 300);
       const qrBytes = await fetch(qrDataUrl).then(r => r.arrayBuffer());
@@ -309,8 +316,8 @@ async function generarDeca() {
       const bytesFinales = await nuevoDoc.save();
 
       const { error: errSubida } = await client.storage.from("deca-documentos")
-        .upload(rutaArchivo, new Blob([bytesFinales], { type: "application/pdf" }), { contentType: "application/pdf" });
-      if (errSubida) throw errSubida;
+        .upload(rutaArchivo, new Blob([bytesFinales], { type: "application/pdf" }), { contentType: "application/pdf", upsert: true });
+      if (errSubida) { await client.storage.from("deca-documentos").remove([rutaArchivo]); throw errSubida; }
 
       const { error: errFila } = await client.from("deca_documentos").insert({
         nombre: grupo.nombre, pdf_path: rutaArchivo, subido_por: staffUserId,
@@ -364,9 +371,16 @@ async function cargarHistorial() {
     .limit(200);
   if (error) { console.error(error); return; }
 
-  for (const fila of data || []) {
+  // almacén privado: enlaces firmados de 1 hora para abrir desde esta lista (de una vez, para no ir uno a uno)
+  const filas = data || [];
+  const firmas = {};
+  if (filas.length) {
+    const { data: sg } = await client.storage.from("deca-documentos").createSignedUrls(filas.map(f => f.pdf_path), 3600);
+    (sg || []).forEach(s => { if (s.signedUrl) firmas[s.path] = s.signedUrl; });
+  }
+  for (const fila of filas) {
     fila.subido_por_nombre = await nombrePorUserId(fila.subido_por);
-    fila.url = client.storage.from("deca-documentos").getPublicUrl(fila.pdf_path).data.publicUrl;
+    fila.url = firmas[fila.pdf_path] || null;
   }
 
   const columnas = [
@@ -389,6 +403,7 @@ async function cargarHistorial() {
       const row = tabla.getRows().find(r => r.getElement() === rowEl);
       if (!row) return;
       if (e.target.closest("[data-eliminar]")) { eliminarDocumentoDeca(row.getData()); return; }
+      if (!row.getData().url) { alert("No se ha podido preparar el enlace de este PDF. Recarga la página."); return; }
       window.open(row.getData().url, "_blank");
     });
   } else {

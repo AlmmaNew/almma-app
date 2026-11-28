@@ -375,8 +375,18 @@ async function imprimirHoja(dia, equipo, btn, enviar){
     const personas = montadores.filter(m => ids.has(m.id)).slice(0, 4).map(m => (m.nombre_completo || m.nombre) + (m.dni ? "  -  DNI " + m.dni : ""));
     const cam = camiones.find(c => c.id === rutasCam[dia + "|" + equipo]);
     const { data:{ user } } = await client.auth.getUser();
-    const ruta = Date.now() + "-HOJA_" + equipo.replace(/[^A-Za-z0-9._-]/g, "_") + "_" + dia + ".pdf";
-    const urlPublica = enviar ? client.storage.from("deca-documentos").getPublicUrl(ruta).data.publicUrl : null;
+    const ruta = Date.now() + "-" + crypto.randomUUID().slice(0, 8) + "-HOJA_" + equipo.replace(/[^A-Za-z0-9._-]/g, "_") + "_" + dia + ".pdf";
+    // El almacén de DeCA es privado (desde el 28-11-2026): el QR lleva un enlace firmado que caduca a los DIAS_QR_DECA días.
+    // Para firmarlo el archivo tiene que existir: se sube un PDF vacío y luego se sustituye por la hoja de verdad.
+    const DIAS_QR_DECA = 30;
+    let urlPublica = null;
+    if (enviar) {
+      const { error: e0 } = await client.storage.from("deca-documentos").upload(ruta, new Blob(["%PDF-1.4\n%%EOF"], { type:"application/pdf" }), { contentType:"application/pdf" });
+      if (e0) throw e0;
+      const { data: sg, error: es } = await client.storage.from("deca-documentos").createSignedUrl(ruta, DIAS_QR_DECA * 86400);
+      if (es) { await client.storage.from("deca-documentos").remove([ruta]); throw es; }
+      urlPublica = sg.signedUrl;
+    }
 
     const { PDFDocument, StandardFonts, rgb } = PDFLib, doc = await PDFDocument.create();
     const F = await doc.embedFont(StandardFonts.Helvetica), B = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -438,8 +448,8 @@ async function imprimirHoja(dia, equipo, btn, enviar){
       document.getElementById("hoja_msg").innerHTML = 'Borrador de <b>'+esc(equipo)+'</b> abierto. No se ha enviado a DeCA: cuando esté bien, pulsa «Enviar a DeCA e imprimir».';
       btn.disabled = false; btn.textContent = txtBtn; return;
     }
-    const { error: eu } = await client.storage.from("deca-documentos").upload(ruta, new Blob([bytes], { type:"application/pdf" }), { contentType:"application/pdf" });
-    if (eu) throw eu;
+    const { error: eu } = await client.storage.from("deca-documentos").upload(ruta, new Blob([bytes], { type:"application/pdf" }), { contentType:"application/pdf", upsert:true });
+    if (eu) { await client.storage.from("deca-documentos").remove([ruta]); throw eu; }
     const { error: ef } = await client.from("deca_documentos").insert({ nombre: nombreDeca, pdf_path: ruta, subido_por: user.id, fecha_documento: dia });
     if (ef) throw ef;
     abrirNueva(urlPublica);
