@@ -940,6 +940,15 @@ let todasTiendasCache = null;
    todas las demás con las que hemos trabajado alguna vez (tienen alguna orden: RPC tiendas_activas(año) del SQL 103).
    Las que nunca han tenido una orden no salen. Al elegir una antigua se marca «Incluir años anteriores». */
 let tiendasAntiguasBusq = new Set();
+/* Búsqueda por PALABRAS para dirección y población (expresión regular de PostgreSQL, operador imatch):
+   cada palabra escrita tiene que ser el principio de una palabra guardada, en el mismo orden; los números, enteros.
+   Tildes y mayúsculas no importan (las vocales valen con o sin tilde, la n vale por ñ). «colon» → Colón / COLON, no Barcelona. */
+function regexPalabras(texto) {
+  const VAR = { a: "[aáàä]", e: "[eéèë]", i: "[iíìï]", o: "[oóòö]", u: "[uúùü]", n: "[nñ]", c: "[cç]" };
+  const toks = String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (!toks.length) return ".";
+  return toks.map(t => "\\m" + t.split("").map(ch => VAR[ch] || ch).join("") + (/^\d+$/.test(t) ? "\\M" : "")).join(".*");
+}
 async function llenarFiltroTiendas() {
   const sel = document.getElementById("filtro_tienda");
   try {
@@ -1648,8 +1657,9 @@ async function cargarPedidos() {
   if (cliente) query = query.ilike("nombre_cli", patronBusq(cliente));
   if (numPedido) query = query.ilike("num_pedido", patronBusq(numPedido));
   // Dirección: se quita el tipo de vía del principio («calle», «c/», «avda.»…), porque cada orden lo tiene escrito de una manera
-  if (direccion) query = query.ilike("domicilio_cli", patronBusq(direccion.replace(/^\s*(calle|carrer|c\/|cl\.?|c\.|avenida|avinguda|avda\.?|av\.?|plaza|pla[çc]a|pza\.?|pl\.?|paseo|passeig|p[º°]\.?|camino|cam[ií]|carretera|ctra\.?|partida|pda\.?|urbanizaci[oó]n|urb\.?)(\s+|(?<=[\/.])\s*)/i, "") || direccion));
-  if (poblacion) query = query.ilike("localidad_cli", patronBusq(poblacion));
+  // Cada palabra tiene que ser el PRINCIPIO de una palabra de la dirección («colon» → Colón, no Barcelona ni Marcelino); los números, enteros
+  if (direccion) query = query.filter("domicilio_cli", "imatch", regexPalabras(direccion.replace(/^\s*(calle|carrer|c\/|cl\.?|c\.|avenida|avinguda|avda\.?|av\.?|plaza|pla[çc]a|pza\.?|pl\.?|paseo|passeig|p[º°]\.?|camino|cam[ií]|carretera|ctra\.?|partida|pda\.?|urbanizaci[oó]n|urb\.?)(\s+|(?<=[\/.])\s*)/i, "") || direccion));
+  if (poblacion) query = query.filter("localidad_cli", "imatch", regexPalabras(poblacion));
   // Teléfono: se busca en el teléfono 1 y en el 2. Se intercala un comodín entre dígitos para que valga
   // aunque esté guardado con espacios o guiones ("600 12 34 56" se encuentra escribiendo 600123456).
   if (telefono) { const pat = "*" + telefono.split("").join("*") + "*"; query = query.or(`telefono_cli.ilike.${pat},telefono2_cli.ilike.${pat}`); }
