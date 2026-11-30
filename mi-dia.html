@@ -276,7 +276,23 @@ async function st(nombre, modo){ return (await idb).transaction(nombre, modo).ob
 const kvGet = async k => req2p((await st("kv","readonly")).get(k));
 const kvSet = async (k, v) => req2p((await st("kv","readwrite")).put(v, k));
 const colaAll = async () => req2p((await st("cola","readonly")).getAll());
-const colaAdd = async it => req2p((await st("cola","readwrite")).add(it));
+// En iPhone, un vídeo o foto elegido de la galería se guarda en el almacén como un simple «enlace» a un archivo temporal
+// que iOS borra al rato: luego se lee vacío (0 bytes) y Supabase responde «No content provided». Por eso se guarda una
+// COPIA REAL de los datos, y si el archivo ya llega vacío se avisa en el momento, cuando aún se puede volver a elegir.
+async function copiaReal(b){
+  if (!b) throw new Error("Falta el archivo. Vuelve a hacer la foto o a elegir el vídeo.");
+  const buf = await b.arrayBuffer();
+  if (!buf.byteLength) throw new Error("El archivo está vacío. Vuelve a hacer la foto o a elegir el vídeo.");
+  return new Blob([buf], { type: b.type || "" });
+}
+const colaAdd = async it => {
+  try {
+    if (it.blob) it.blob = await copiaReal(it.blob);
+    for (const f of (it.fotos || [])) f.blob = await copiaReal(f.blob);
+  } catch (e) { toast("⚠ " + (e.message || e), 8000); throw e; }
+  return req2p((await st("cola","readwrite")).add(it));
+};
+const vacio = b => !b || !b.size;
 const colaPut = async it => req2p((await st("cola","readwrite")).put(it));
 const colaDel = async id => req2p((await st("cola","readwrite")).delete(id));
 
@@ -864,6 +880,7 @@ async function enviarUno(it){
   avance = 0;
   if (it.tipo === "foto" || it.tipo === "firma") {
     if (!it.subido) {
+      if (vacio(it.blob)) throw new Error("El archivo se ha perdido en el móvil y llega vacío. Quítalo de la lista y vuelve a subirlo desde la galería.");
       await subirArchivo(client, "ordenes-adjuntos", it.path, it.blob, it.contentType || (it.tipo === "foto" ? "image/jpeg" : "image/png"), verAvance);
       it.subido = true; await colaPut(it);
     }
@@ -897,6 +914,7 @@ async function enviarUno(it){
     }
     for (const f of (it.fotos || [])) {
       if (f.hecha) continue;
+      if (vacio(f.blob)) throw new Error("Una foto o vídeo del aviso se ha perdido en el móvil y llega vacío. Avisa a la oficina y vuelve a subirlo desde la galería.");
       await subirArchivo(client, "ordenes-adjuntos", f.path, f.blob, f.contentType || "image/jpeg", verAvance);
       const { error: e2 } = await client.from("fotos_orden").insert({ anyo:it.anyo, orden:it.orden, storage_path:f.path, categoria:"incidencia", incidencia_id:it.incidencia_id, subida_por:uid });
       if (e2) throw e2;
@@ -916,6 +934,7 @@ async function enviarCola(manual){
   // primero lo que no lleva archivo (servicios, cobros, avisos): así una foto o un vídeo que se atasca no deja esperando lo demás
   const pesado = it => it.tipo === "foto" || it.tipo === "firma";
   for (const it of cola.sort((a,b) => pesado(a) - pesado(b) || a.ts - b.ts)) {
+    if (it.error && !manual) continue;   // fallo definitivo: no se repite cada 30 s, solo si se pulsa «Enviar ahora»
     try { await enviarUno(it); await colaDel(it.id); hubo = true; if (it.tipo === "foto") await new Promise(r => setTimeout(r, 400)); }
     catch (e) {
       if (esRed(e) && !navigator.onLine) break;   // sin señal: se para y se reintenta luego, sin perder nada
