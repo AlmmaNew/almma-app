@@ -77,7 +77,7 @@ input.marca{width:16px;height:16px;vertical-align:middle;margin:0 4px 0 0;cursor
 tr.fila.sacada td:first-child{border-left-color:#9ca3af;}
 .tbtn{background:#fff;color:#1e3a8a;border:1px solid #93c5fd;padding:4px 8px;font-size:12px;white-space:nowrap;font-weight:600;}
 .tbtn.vacio{background:#fffbeb;border-color:#f59e0b;color:#b45309;}
-.apr{color:#166534;font-size:11px;} .nuevo{color:#b45309;font-size:11px;} .med{color:#6d28d9;font-size:11px;font-weight:600;}
+.apr{color:#166534;font-size:11px;} .tot{color:#0e7490;font-size:11px;font-weight:600;} .nuevo{color:#b45309;font-size:11px;} .med{color:#6d28d9;font-size:11px;font-weight:600;}
 .agendar{display:flex;flex-direction:column;gap:4px;min-width:250px;}
 .manual{display:flex;gap:4px;align-items:center;}
 .manual input[type=date]{width:118px;} .manual input[type=time]{width:78px;} .manual select{width:96px;}
@@ -228,6 +228,7 @@ button.urg{background:#f59e0b;color:#fff;}
 .whats-fondo{flex:1;background:#efeae2;padding:12px;overflow-y:auto;}
 .burbuja{background:#d9fdd3;border-radius:8px 0 8px 8px;padding:8px 10px;font-size:13px;line-height:1.45;color:#111;margin-left:24px;box-shadow:0 1px 1px rgba(0,0,0,.12);}
 table.tt{margin:10px 0;border:1px solid #dbeafe;} table.tt th{background:#dbeafe;color:#1e3a8a;text-align:left;padding:6px;font-size:12px;} table.tt td{padding:6px;font-size:13px;border-top:1px solid #e0e7ff;}
+.tot-orden{background:#ecfeff;border:1px solid #a5f3fc;border-radius:8px;padding:8px 10px;margin:10px 0;font-size:13px;}
 .explica{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:8px 10px;font-size:12px;color:#4c1d95;line-height:1.45;margin-bottom:8px;}
 .eqed{border:1px solid #dbeafe;border-radius:8px;padding:10px;margin-bottom:8px;}
 .eqed .monts{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;}
@@ -360,7 +361,7 @@ async function todo(fabrica, paso = 1000){   // lee todas las filas, de `paso` e
 }
 
 /* ======================= estado ======================= */
-let user, cfg = {}, equipos = [], montadores = [], tiendas = {}, fabs = {}, tiempos = {}, geo = {};
+let user, cfg = {}, equipos = [], montadores = [], tiendas = {}, fabs = {}, tiempos = {}, tiemposOrden = {}, hayTOrden = true, geo = {};
 let pend = [], agenda = [], citasAbiertas = [], citasConf = {}, ordenesCita = {};
 let citasResp = [], hayRespuestas = true;   // respuestas de clientes desde cita.html (SQL 131); false = SQL aún sin ejecutar
 let agendaDesde = null, agendaHasta = null;
@@ -415,7 +416,12 @@ async function cargarTiendas(){
 // Tiendas que montan y planifican ellas mismas sus órdenes (Menut): no salen en esta pantalla
 const TIENDAS_PLANIFICAN_ELLAS = /menut/i;
 function planificaLaTienda(id){ const t = tiendas[id]; return !!t && TIENDAS_PLANIFICAN_ELLAS.test((t.nombre || "") + " " + (t.nombre_comercial || "")); }
-async function cargarTiempos(){ const data = await todo(() => client.from("tiempos_montaje").select("*")); tiempos = Object.fromEntries(data.map(t => [t.fabricante + "|" + t.articulo, t])); }
+async function cargarTiempos(){
+  const [data, tot] = await Promise.all([todo(() => client.from("tiempos_montaje").select("*")),
+    todo(() => client.from("tiempos_orden").select("anyo, orden, minutos, nota, puesto_at")).catch(() => null)]);   // sin el SQL 158: sin tiempo total a mano
+  tiempos = Object.fromEntries(data.map(t => [t.fabricante + "|" + t.articulo, t]));
+  hayTOrden = !!tot; tiemposOrden = Object.fromEntries((tot || []).map(t => [t.anyo + "/" + t.orden, t]));
+}
 async function cargarGeo(){ const data = await todo(() => client.from("geo_lugares").select("*")); geo = Object.fromEntries(data.map(g => [g.clave, g])); }
 
 const ORD_SEL = "anyo, orden, nombre_cli, domicilio_cli, localidad_cli, telefono_cli, telefono2_cli, tienda_id, estado, con_incidencia, fecha_recepcion, fecha_prev_montaje, horamont, bultos, linorden(tipolinea, proveedor, descripcion, cantidad, recibido, recibido_at), ordenes_montadores(montador_id)";
@@ -748,7 +754,10 @@ function tiempoOrden(o){
     s += v * l.cant;
     if (usaMedia(t)) med = true; else if (!(t.puesto_en_anyo === o.anyo && t.puesto_en_orden === o.orden)) auto = true;
   }
-  const r = { t: o.lineas.length && !falta ? s : null, parcial: s, falta, auto, med, sinLineas: !o.lineas.length };
+  const suma = o.lineas.length && !falta ? s : null, tot = tiemposOrden[o.n];
+  // ⏱ tiempo total de la orden puesto a mano (SQL 158): manda sobre la suma de los artículos (colchón + canapé, mesa + sillas…)
+  const r = tot ? { t: tot.minutos, parcial: tot.minutos, falta: 0, auto: false, med: false, sinLineas: false, total: true, suma, sumaParcial: s, faltaArt: falta }
+                : { t: suma, parcial: s, falta, auto, med, sinLineas: !o.lineas.length };
   cacheT.set(o.n, r); return r;
 }
 
@@ -1073,8 +1082,8 @@ function filaPendiente(o){
       (e48 ? '<div class="urg-info" style="color:' + (h48 < 0 ? "#dc2626" : "#1d4ed8") + '">🚚 Entrega 24h–48h: hasta el ' + new Date(e48.limite_hasta).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + (h48 < 0 ? " · ⛔ fuera de plazo" : " · quedan " + h48 + " h laborables") + '</div>' : "") +
       (sac ? '<div class="sacada-info">🚫 Sacada el ' + fdia(String(sac.sacada_at).slice(0, 10)) + (sac.motivo ? ": " + esc(sac.motivo) : "") + '</div>' : "") + '</td>' +
     '<td>' + esc(o.lineas.map(l => capFrase(l.desc)).slice(0, 3).join(" + ") + (o.lineas.length > 3 ? " …" : "")) + '<div class="muted">' + esc(nomTienda(o.tiendaId)) + (o.bultos ? " · " + o.bultos + " bultos" : "") + '</div></td>' +
-    '<td><button class="tbtn ' + (T.t == null ? "vacio" : "") + '" onclick="abrirTiempo(' + o.anyo + ',' + o.orden + ')" title="Tiempo de montaje por artículo">⏱ ' + tTxt + '</button>' +
-      (T.med ? '<div class="med">📏 medido</div>' : T.auto ? '<div class="apr">⚡ automático</div>' : "") + (T.falta && T.parcial ? '<div class="nuevo">' + T.falta + ' artículo' + (T.falta > 1 ? "s" : "") + ' sin tiempo</div>' : "") + '</td>' +
+    '<td><button class="tbtn ' + (T.t == null ? "vacio" : "") + '" onclick="abrirTiempo(' + o.anyo + ',' + o.orden + ')" title="Tiempo de montaje: por artículo o total de la orden">⏱ ' + tTxt + '</button>' +
+      (T.total ? '<div class="tot" title="Tiempo total de la orden puesto a mano: manda sobre la suma de los artículos">✋ total a mano</div>' : T.med ? '<div class="med">📏 medido</div>' : T.auto ? '<div class="apr">⚡ automático</div>' : "") + (T.falta && T.parcial ? '<div class="nuevo">' + T.falta + ' artículo' + (T.falta > 1 ? "s" : "") + ' sin tiempo</div>' : "") + '</td>' +
     '<td><div class="agendar"><div class="muted">✍ Fecha a mano:</div><div class="manual">' +
       '<input type="date" class="pq" id="f_' + o.anyo + '_' + o.orden + '" value="' + defF + '" min="' + HOY + '" title="Fecha">' +
       '<input type="time" class="pq" id="h_' + o.anyo + '_' + o.orden + '" value="' + (defEq ? horaSugerida(o, defEq, defF) : "09:00") + '" step="900" title="Hora prevista">' +
@@ -1903,21 +1912,42 @@ async function marcarAvisado(id, enCola){
 
 /* ---------- tiempo de montaje por artículo ---------- */
 const TIEMPOS = [null, 5, 10, 15, 20, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360, 420, 480];
+const TOTALES = Array.from({ length: 40 }, (_, i) => (i + 1) * 15);   // de ¼ h a 10 h, de 15 en 15 min
 function abrirTiempo(anyo, orden){
   const o = buscarOrden(anyo, orden); if (!o) return;
-  if (!o.lineas.length) { alert("Esta orden no tiene líneas de mercancía: no hay artículos a los que poner tiempo."); return; }
+  if (!o.lineas.length && !hayTOrden) { alert("Esta orden no tiene líneas de mercancía: no hay artículos a los que poner tiempo."); return; }
   const filas = o.lineas.map((l, i) => {
     const t = tiempos[l.fab + "|" + l.art], val = efectivo(l.fab, l.art);
     const opts = [...new Set([...TIEMPOS, val].filter(v => v !== undefined))].sort((a, b) => (a ?? -1) - (b ?? -1));
     const origen = !t || (t.minutos == null && !usaMedia(t)) ? '<span class="nuevo">nuevo: ponlo tú</span>' : usaMedia(t) ? '<span class="med">📏 media real de ' + t.n_medidas + ' montajes</span>' :
       (t.puesto_en_anyo === o.anyo && t.puesto_en_orden === o.orden ? '<span class="apr">puesto en esta orden</span>' : '<span class="apr">⚡ puesto a mano' + (t.puesto_en_orden ? " (orden " + t.puesto_en_anyo + "/" + t.puesto_en_orden + ")" : "") + '</span>') + (t.fijado_a_mano ? ' <span class="muted">· fijado, manda sobre la media</span>' : "");
     const real = t && t.n_medidas ? '<b>' + hm(Math.round(+t.media_real)) + ' h</b> <span class="muted">· ' + t.n_medidas + ' montaje' + (t.n_medidas > 1 ? "s" : "") + '</span>' + (t.n_medidas < (cfg.min_medidas || 3) ? '<div class="muted">aún pocos, no se usa</div>' : "") : '<span class="muted">sin datos aún</span>';
-    return '<tr><td>' + esc(capFrase(l.desc)) + '</td><td>' + esc(nomFab(l.fab)) + '</td><td>' + l.cant + '</td><td><select id="tl_' + i + '" data-orig="' + (val ?? "") + '">' + opts.map(v => '<option value="' + (v ?? "") + '" ' + (v === val ? "selected" : "") + '>' + txtT(v) + '</option>').join("") + '</select></td><td>' + origen + '</td><td>' + real + '</td></tr>';
+    return '<tr><td>' + esc(capFrase(l.desc)) + '</td><td>' + esc(nomFab(l.fab)) + '</td><td>' + l.cant + '</td><td><select id="tl_' + i + '" data-orig="' + (val ?? "") + '" onchange="sumaTiempo(' + anyo + ',' + orden + ')">' + opts.map(v => '<option value="' + (v ?? "") + '" ' + (v === val ? "selected" : "") + '>' + txtT(v) + '</option>').join("") + '</select></td><td>' + origen + '</td><td>' + real + '</td></tr>';
   }).join("");
-  abrirVentana('<h3>⏱ Tiempo de montaje · ' + o.n + '</h3><div class="muted">' + esc(o.cli) + ' · ' + esc(nomTienda(o.tiendaId)) + '. Se pone por artículo (tiempo por unidad) y se guarda: las próximas órdenes con el <b>mismo artículo y el mismo fabricante</b> lo traerán puesto solo.</div>' +
-    '<table class="tt"><thead><tr><th>Artículo</th><th>Fabricante</th><th>Cant.</th><th>Tiempo por unidad</th><th>De dónde sale</th><th>📏 Real (firmas PDA)</th></tr></thead><tbody>' + filas + '</tbody></table>' +
-    '<div class="explica">📏 <b>Cómo se aprende:</b> cuando el cliente firma en la PDA se guarda la hora. El tiempo de esa orden = hora de su firma − hora de la firma anterior del mismo montador ese día (o la hora de salida, si es la primera) − el viaje estimado. Se reparte entre sus artículos y se hace la media por <b>artículo + fabricante</b>. Con ' + (cfg.min_medidas || 3) + ' montajes o más, el tiempo propuesto pasa a ser la media real (salvo que lo cambies aquí a mano: entonces manda el tuyo).</div>' +
+  // ⏱ tiempo total de la orden (SQL 158): manda sobre la suma de los artículos
+  const tot = tiemposOrden[o.n];
+  const optsTot = [...new Set([...TOTALES, tot ? tot.minutos : null].filter(v => v != null))].sort((a, b) => a - b);
+  const bloqueTotal = !hayTOrden ? "" :
+    '<div class="tot-orden"><div><b>⏱ Tiempo total de esta orden</b> <span class="muted">(entregar o montar todo junto)</span></div>' +
+    '<div class="fila2"><select id="tt_total" data-orig="' + (tot ? tot.minutos : "") + '">' +
+      '<option value="">Usar la suma de los artículos</option>' + optsTot.map(v => '<option value="' + v + '" ' + (tot && v === tot.minutos ? "selected" : "") + '>' + txtT(v) + '</option>').join("") + '</select>' +
+      '<span id="tt_suma" class="muted"></span></div>' +
+    '<div class="fila2"><input id="tt_nota" maxlength="120" style="flex:1;min-width:220px" placeholder="Nota (opcional), p. ej.: colchón y canapé se suben juntos" value="' + esc((tot && tot.nota) || "") + '"></div>' +
+    '<div class="muted">Un conjunto no tarda lo mismo que sus piezas por separado (colchón con canapé, mesa con sillas…). Si pones aquí un total, <b>manda ese</b> en toda la planificación. ' +
+      'Solo vale para esta orden: el tiempo de cada artículo no cambia.' + (tot ? ' <span class="tot">Puesto el ' + fdia(String(tot.puesto_at).slice(0, 10)) + '.</span>' : "") + '</div></div>';
+  abrirVentana('<h3>⏱ Tiempo de montaje · ' + o.n + '</h3><div class="muted">' + esc(o.cli) + ' · ' + esc(nomTienda(o.tiendaId)) + '. ' +
+      (o.lineas.length ? 'Se pone por artículo (tiempo por unidad) y se guarda: las próximas órdenes con el <b>mismo artículo y el mismo fabricante</b> lo traerán puesto solo.' : 'Esta orden no tiene líneas de mercancía: ponle el tiempo total.') + '</div>' +
+    (o.lineas.length ? '<table class="tt"><thead><tr><th>Artículo</th><th>Fabricante</th><th>Cant.</th><th>Tiempo por unidad</th><th>De dónde sale</th><th>📏 Real (firmas PDA)</th></tr></thead><tbody>' + filas + '</tbody></table>' : "") +
+    bloqueTotal +
+    (o.lineas.length ? '<div class="explica">📏 <b>Cómo se aprende:</b> cuando el cliente firma en la PDA se guarda la hora. El tiempo de esa orden = hora de su firma − hora de la firma anterior del mismo montador ese día (o la hora de salida, si es la primera) − el viaje estimado. Se reparte entre sus artículos y se hace la media por <b>artículo + fabricante</b>. Con ' + (cfg.min_medidas || 3) + ' montajes o más, el tiempo propuesto pasa a ser la media real (salvo que lo cambies aquí a mano: entonces manda el tuyo).</div>' : "") +
     '<div class="fila2"><button onclick="guardarTiempo(' + anyo + ',' + orden + ')">💾 Guardar</button><button class="secondary" onclick="cerrarVentana()">Cancelar</button></div>');
+  sumaTiempo(anyo, orden);
+}
+function sumaTiempo(anyo, orden){   // suma de los artículos con lo que está elegido ahora en la ventana
+  const o = buscarOrden(anyo, orden), el = document.getElementById("tt_suma"); if (!o || !el) return;
+  let s = 0, falta = 0;
+  o.lineas.forEach((l, i) => { const v = document.getElementById("tl_" + i).value; if (v === "") falta++; else s += +v * l.cant; });
+  el.textContent = !o.lineas.length ? "" : "Suma de los artículos: " + (falta ? (s ? hm(s) + " h + " + falta + " sin tiempo" : "faltan tiempos") : hm(s) + " h");
 }
 async function guardarTiempo(anyo, orden){
   const o = buscarOrden(anyo, orden), filas = [];
@@ -1927,14 +1957,27 @@ async function guardarTiempo(anyo, orden){
     filas.push({ fabricante: l.fab, articulo: l.art, minutos: v, fijado_a_mano: !!(t && t.n_medidas >= (cfg.min_medidas || 3)),
       puesto_en_anyo: anyo, puesto_en_orden: orden, actualizado_at: new Date().toISOString(), actualizado_por: user.id });
   });
-  if (!filas.length) { cerrarVentana(); return; }
-  const unicas = Object.values(Object.fromEntries(filas.map(f => [f.fabricante + "|" + f.articulo, f])));
-  const { error } = await client.from("tiempos_montaje").upsert(unicas, { onConflict: "fabricante,articulo" });
-  if (error) { alert("No se ha podido guardar: " + error.message); return; }
+  // tiempo total de la orden (SQL 158)
+  const selT = document.getElementById("tt_total"), antT = tiemposOrden[o.n];
+  const nuevoT = selT ? selT.value : "", notaT = selT ? document.getElementById("tt_nota").value.trim() : "";
+  const cambiaT = !!selT && (nuevoT !== selT.dataset.orig || (nuevoT !== "" && notaT !== ((antT && antT.nota) || "")));
+  if (!filas.length && !cambiaT) { cerrarVentana(); return; }
+  if (filas.length) {
+    const unicas = Object.values(Object.fromEntries(filas.map(f => [f.fabricante + "|" + f.articulo, f])));
+    const { error } = await client.from("tiempos_montaje").upsert(unicas, { onConflict: "fabricante,articulo" });
+    if (error) { alert("No se ha podido guardar: " + error.message); return; }
+  }
+  if (cambiaT) {
+    const { error } = nuevoT === ""
+      ? await client.from("tiempos_orden").delete().eq("anyo", anyo).eq("orden", orden)
+      : await client.from("tiempos_orden").upsert({ anyo, orden, minutos: +nuevoT, nota: notaT || null, puesto_at: new Date().toISOString(), puesto_por: user.id }, { onConflict: "anyo,orden" });
+    if (error) { alert("No se ha podido guardar el tiempo total: " + error.message); await cargarTiempos(); pintar(); return; }
+  }
   const antes = new Set(pend.filter(x => x.n !== o.n && tiempoOrden(x).t != null).map(x => x.n));
   await cargarTiempos(); cerrarVentana(); pintar();
   const otras = pend.filter(x => x.n !== o.n && tiempoOrden(x).t != null && !antes.has(x.n)).map(x => x.n);
-  toast("⏱ Guardado." + (tiempoOrden(o).t != null ? " " + o.n + ": " + hm(tiempoOrden(o).t) + " h." : " Aún falta algún artículo.") + (otras.length ? " También se ha completado solo en: " + otras.slice(0, 6).join(", ") + (otras.length > 6 ? "…" : "") + "." : ""));
+  const T = tiempoOrden(o);
+  toast("⏱ Guardado." + (T.t != null ? " " + o.n + ": " + hm(T.t) + " h" + (T.total ? " (total a mano)" : "") + "." : " Aún falta algún artículo.") + (otras.length ? " También se ha completado solo en: " + otras.slice(0, 6).join(", ") + (otras.length > 6 ? "…" : "") + "." : ""));
 }
 
 /* ---------- equipos ---------- */

@@ -584,8 +584,9 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
       <div class="form-grid">
         <div class="campo"><label>Fecha prevista de montaje</label><input id="ch_fecha_prev_montaje" type="date" oninput="marcarFechaVacia('ch_fecha_prev_montaje')"><span class="fecha-vacia" id="ch_fecha_prev_montaje_vacia">0/0/0</span></div>
         <div class="campo"><label>Hora prevista</label><input id="ch_horamont" placeholder="ej. 10:30"></div>
+        <div class="campo" id="campo_tiempo_total" style="display:none;"><label>⏱ Tiempo total de la orden</label><select id="ch_tiempo_total" onchange="guardarTiempoTotal()"></select><span class="meta" id="tiempo_total_estado" style="font-size:11px;"></span></div>
       </div>
-      <div class="meta" style="font-size:11px;">Al poner la fecha prevista, la orden pasa sola a "agendado".</div>
+      <div class="meta" style="font-size:11px;">Al poner la fecha prevista, la orden pasa sola a "agendado". El <b>tiempo total</b> es para cuando un conjunto (colchón con canapé, mesa con sillas…) no tarda lo mismo que la suma de sus artículos: si se pone, manda ese en Planificar montajes. Se guarda al elegirlo.</div>
     </div>
 
     <div class="bloque-fechas bloque-real">
@@ -1749,6 +1750,35 @@ async function quitarUrgente() {
   if (error) { alert("No se ha podido quitar: " + error.message); return; }
   if (pedidoActivo && pedidoActivo.anyo === o.anyo && pedidoActivo.orden === o.orden) await cargarUrgente(o, aperturaPanel);
 }
+/* ⏱ Tiempo total de la orden (SQL 158): manda sobre la suma de los artículos en Planificar montajes.
+   Sin el SQL 158 el campo no sale. */
+let tiempoTotalOrden = null;
+const txtMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + (m % 60 ? ":" + String(m % 60).padStart(2, "0") : "") + " h";
+async function cargarTiempoTotal(o, miApertura) {
+  const campo = document.getElementById("campo_tiempo_total");
+  const { data, error } = await client.from("tiempos_orden").select("anyo, orden, minutos, nota, puesto_at").eq("anyo", o.anyo).eq("orden", o.orden).maybeSingle();
+  if (miApertura !== aperturaPanel) return;
+  if (error) { campo.style.display = "none"; return; }
+  tiempoTotalOrden = { anyo: o.anyo, orden: o.orden, fila: data };
+  const opts = [...new Set([...Array.from({ length: 40 }, (_, i) => (i + 1) * 15), data ? data.minutos : null].filter(v => v != null))].sort((a, b) => a - b);
+  const sel = document.getElementById("ch_tiempo_total");
+  sel.innerHTML = '<option value="">Suma de los artículos</option>' + opts.map(v => '<option value="' + v + '"' + (data && data.minutos === v ? " selected" : "") + '>' + txtMin(v) + '</option>').join("");
+  document.getElementById("tiempo_total_estado").textContent = data ? "Puesto a mano el " + new Date(data.puesto_at).toLocaleDateString("es-ES") + (data.nota ? " · " + data.nota : "") : "";
+  campo.style.display = "";
+}
+async function guardarTiempoTotal() {
+  const t = tiempoTotalOrden;
+  if (!t || !pedidoActivo || pedidoActivo.anyo !== t.anyo || pedidoActivo.orden !== t.orden) return;
+  const v = document.getElementById("ch_tiempo_total").value, est = document.getElementById("tiempo_total_estado");
+  est.textContent = "Guardando…";
+  const { data: { user } } = await client.auth.getUser();
+  const { error } = v === ""
+    ? await client.from("tiempos_orden").delete().eq("anyo", t.anyo).eq("orden", t.orden)
+    : await client.from("tiempos_orden").upsert({ anyo: t.anyo, orden: t.orden, minutos: +v, nota: (t.fila && t.fila.nota) || null, puesto_at: new Date().toISOString(), puesto_por: user ? user.id : null }, { onConflict: "anyo,orden" });
+  if (error) { est.textContent = ""; alert("No se ha podido guardar el tiempo total: " + error.message); }
+  await cargarTiempoTotal({ anyo: t.anyo, orden: t.orden }, aperturaPanel);
+  if (!error) est.textContent = (v === "" ? "✔ Quitado: se usa la suma de los artículos." : "✔ Guardado.") + (est.textContent ? " " + est.textContent : "");
+}
 async function abrirPanel(orden) {
   // recargamos la fila completa por si el listado no trae todos los campos
   const { data: full, error: errFull } = await client.from("ordenes").select("*").eq("anyo", orden.anyo).eq("orden", orden.orden).maybeSingle();
@@ -1843,6 +1873,7 @@ async function abrirPanel(orden) {
     pintarMontadores(o).then(() => pintarResumenOrden(o)),
     cargarCitaPendiente(o, miApertura),
     cargarUrgente(o, miApertura),
+    cargarTiempoTotal(o, miApertura),
     llenarSelectTipoLinea().then(() => mostrarNuevaLinea(false)),
     cargarDetallesMontaje(),
     cargarInstruccionesOrden(),
