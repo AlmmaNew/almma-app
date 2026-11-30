@@ -913,11 +913,21 @@ async function enviarCola(manual){
   if (!data || !data.session) { estadoBarra(); if (manual) toast("No hay sesión: conéctate con cobertura y vuelve a intentarlo"); return; }
   sincronizando = true; estadoBarra();
   let hubo = false;
-  for (const it of cola.sort((a,b) => a.ts - b.ts)) {
+  // primero lo que no lleva archivo (servicios, cobros, avisos): así una foto o un vídeo que se atasca no deja esperando lo demás
+  const pesado = it => it.tipo === "foto" || it.tipo === "firma";
+  for (const it of cola.sort((a,b) => pesado(a) - pesado(b) || a.ts - b.ts)) {
     try { await enviarUno(it); await colaDel(it.id); hubo = true; if (it.tipo === "foto") await new Promise(r => setTimeout(r, 400)); }
     catch (e) {
-      if (esRed(e)) break;                        // sin señal: se para y se reintenta luego, sin perder nada
-      it.error = String(e.message || e); it.intentos = (it.intentos || 0) + 1; await colaPut(it);
+      if (esRed(e) && !navigator.onLine) break;   // sin señal: se para y se reintenta luego, sin perder nada
+      it.intentos = (it.intentos || 0) + 1;
+      if (esRed(e)) {
+        // fallo «de red» CON cobertura (p. ej. una foto o vídeo que el móvil ya no puede leer): se reintenta luego,
+        // pero NO se para la cola, para que no deje atascado lo que va detrás (servicios, cobros, avisos...)
+        it.fallo = String(e.message || e); await colaPut(it);
+        if (/too many|rate limit|429/i.test(String(e?.message || e) + String(e?.statusCode || "") + String(e?.status || ""))) break;   // la base de datos pide calma: se para
+        continue;
+      }
+      it.error = String(e.message || e); await colaPut(it);
     }
   }
   sincronizando = false; cola = await colaAll(); estadoBarra(); pintar();
@@ -926,7 +936,9 @@ async function enviarCola(manual){
 function abrirPendientes(){
   const c = document.getElementById("pend_cuerpo"), nom = { foto:"Foto", firma:"Firma de terminado", incidencia:"Aviso de problema", cobro:"Cobro", servicio:"Servicio adicional" };
   c.innerHTML = cola.length ? cola.map(it => '<div class="tarjeta" style="border-left-color:' + (it.error ? "var(--rojo)" : "var(--naranja)") + '"><b>' + nom[it.tipo] + '</b> · orden ' + it.anyo + '/' + it.orden +
-      (it.error ? '<br><span style="color:var(--rojo);font-size:.85rem">No se ha podido enviar: ' + esc(it.error) + '<br>Enséñaselo a la oficina.</span>' + (it.tipo === "foto" ? '<br><button class="btn pl" style="margin-top:8px;min-height:42px;font-size:.9rem" onclick="quitarDeCola(' + it.id + ')">🗑 Quitar de la lista</button>' : "") : '<br><span style="color:var(--gris);font-size:.85rem">Esperando cobertura</span>') + '</div>').join("")
+      (it.error ? '<br><span style="color:var(--rojo);font-size:.85rem">No se ha podido enviar: ' + esc(it.error) + '<br>Enséñaselo a la oficina.</span>' + (it.tipo === "foto" ? '<br><button class="btn pl" style="margin-top:8px;min-height:42px;font-size:.9rem" onclick="quitarDeCola(' + it.id + ')">🗑 Quitar de la lista</button>' : "")
+        : it.fallo && it.intentos >= 3 ? '<br><span style="color:var(--rojo);font-size:.85rem">No sale después de ' + it.intentos + ' intentos: ' + esc(it.fallo) + '<br>Enséñaselo a la oficina.</span>' + (it.tipo === "foto" ? '<br><button class="btn pl" style="margin-top:8px;min-height:42px;font-size:.9rem" onclick="quitarDeCola(' + it.id + ')">🗑 Quitar de la lista</button>' : "")
+        : '<br><span style="color:var(--gris);font-size:.85rem">Esperando cobertura</span>') + '</div>').join("")
     : '<div class="vacio">✔ No hay nada pendiente. Todo está enviado.</div>';
   document.getElementById("p_pend").style.display = "block";
 }

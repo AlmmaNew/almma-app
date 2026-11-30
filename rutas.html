@@ -365,7 +365,7 @@ async function imprimirHoja(dia, equipo, btn, enviar){
         .eq("anyo", +a).in("orden", lst);
       if (error) throw error; det.push(...data);
     }
-    det.sort(porHora);
+    det.sort((a,b) => porHora(b,a));   // al revés que la entrega: lo primero que se carga en el camión es lo último que se entrega
     const codigos = [...new Set(det.flatMap(o => o.linorden.map(l => l.proveedor)).filter(Boolean))];
     const fab = {};
     if (codigos.length) { const { data } = await client.from("fabricantes").select("codigo, nombre").in("codigo", codigos); (data||[]).forEach(f => fab[f.codigo] = f.nombre); }

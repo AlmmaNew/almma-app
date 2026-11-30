@@ -3019,17 +3019,30 @@ async function cargarHistorial(o) {
     }
     nivel = sig;
   }
-  relacionadas.forEach(r => {
-    partes.push(`<div class="item">${r.rel === "ant" ? "⬅ Viene de" : "➡ Continúa en"} <a href="#" onclick="irAOrden(${r.anyo},${r.orden});return false;"><strong>${r.anyo}/${r.orden}</strong></a> — ${escMont(r.nombre_cli || "")} (${escMont(r.estado)})</div>`);
-  });
-
-  const { data: ob } = await client.from("ordenes").select("observaciones").eq("anyo", o.anyo).eq("orden", o.orden).maybeSingle();
-  if (ob && ob.observaciones) partes.push(`<div class="item">📝 <strong>Observaciones</strong><div class="meta" style="white-space:pre-wrap;">${escMont(ob.observaciones)}</div></div>`);
-
-  const { data: incs } = await client.from("incidencias").select("tipo, descripcion, estado, created_at")
-    .eq("anyo", o.anyo).eq("orden", o.orden).order("created_at", { ascending: false });
-  (incs || []).forEach(i => {
-    partes.push(`<div class="item">⚠️ <strong>${escMont(i.tipo) || "Incidencia"}</strong> (${escMont(i.estado)}) — ${new Date(i.created_at).toLocaleString("es-ES")}<div class="meta">${escMont(i.descripcion)}</div></div>`);
+  // Todas juntas, de la más antigua a la más nueva: cada orden con sus observaciones e incidencias (sin tener que entrar una a una)
+  const { data: actual } = await client.from("ordenes").select(cols).eq("anyo", o.anyo).eq("orden", o.orden).maybeSingle();
+  const todas = [...relacionadas.filter(r => r.rel === "ant"), { ...(actual || o), rel: "esta" }, ...relacionadas.filter(r => r.rel === "sig")];
+  const porAnyo = {}; todas.forEach(r => (porAnyo[r.anyo] ||= []).push(r.orden));
+  const obs = {}, incs = {};
+  for (const [a, lst] of Object.entries(porAnyo)) {
+    const [{ data: os }, { data: is }] = await Promise.all([
+      client.from("ordenes").select("anyo, orden, observaciones").eq("anyo", +a).in("orden", lst),
+      client.from("incidencias").select("anyo, orden, tipo, descripcion, estado, created_at").eq("anyo", +a).in("orden", lst).order("created_at", { ascending: false })
+    ]);
+    (os || []).forEach(x => obs[clave(x.anyo, x.orden)] = x.observaciones);
+    (is || []).forEach(x => (incs[clave(x.anyo, x.orden)] ||= []).push(x));
+  }
+  const varias = todas.length > 1, sangria = varias ? ' style="margin-left:18px;"' : "";
+  todas.forEach(r => {
+    const k = clave(r.anyo, r.orden), ob = obs[k], li = incs[k] || [];
+    if (varias) {
+      const etiqueta = r.rel === "ant" ? "⬅ Viene de" : r.rel === "sig" ? "➡ Continúa en" : "📍 Esta orden";
+      const enlace = r.rel === "esta" ? `<strong>${r.anyo}/${r.orden}</strong>` : `<a href="#" onclick="irAOrden(${r.anyo},${r.orden});return false;"><strong>${r.anyo}/${r.orden}</strong></a>`;
+      partes.push(`<div class="item" style="background:#f3f4f6;margin-top:8px;">${etiqueta} ${enlace} — ${escMont(r.nombre_cli || "")} (${escMont(r.estado || "")})</div>`);
+    }
+    if (ob) partes.push(`<div class="item"${sangria}>📝 <strong>Observaciones</strong><div class="meta" style="white-space:pre-wrap;">${escMont(ob)}</div></div>`);
+    li.forEach(i => partes.push(`<div class="item"${sangria}>⚠️ <strong>${escMont(i.tipo) || "Incidencia"}</strong> (${escMont(i.estado)}) — ${new Date(i.created_at).toLocaleString("es-ES")}<div class="meta">${escMont(i.descripcion)}</div></div>`));
+    if (varias && !ob && !li.length) partes.push(`<div class="item meta"${sangria}>Sin observaciones ni incidencias.</div>`);
   });
 
   cont.innerHTML = partes.join("") || '<div class="meta">Sin historial.</div>';
