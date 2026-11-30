@@ -316,13 +316,21 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
     <label>Teléfono</label>
     <input id="filtro_telefono" type="text" inputmode="tel" onkeydown="if(event.key==='Enter')cargarPedidos()">
   </div>
+  <div class="campo-mini" style="max-width:170px;">
+    <label>Dirección</label>
+    <input id="filtro_direccion" type="text" placeholder="calle, nº…" onkeydown="if(event.key==='Enter')cargarPedidos()">
+  </div>
+  <div class="campo-mini" style="max-width:140px;">
+    <label>Población</label>
+    <input id="filtro_poblacion" type="text" onkeydown="if(event.key==='Enter')cargarPedidos()">
+  </div>
   <div class="campo-mini" style="max-width:140px;">
     <label>Referencia de pedido</label>
     <input id="filtro_num_pedido" type="text" onkeydown="if(event.key==='Enter')cargarPedidos()">
   </div>
   <div class="campo-mini" style="max-width:200px;">
     <label>Tienda</label>
-    <select id="filtro_tienda"><option value="">Todas las tiendas</option></select>
+    <select id="filtro_tienda" onchange="tiendaElegidaBuscador()"><option value="">Todas las tiendas</option></select>
   </div>
   <div class="campo-mini" style="max-width:170px;">
     <label>Estado</label>
@@ -885,10 +893,7 @@ async function comprobarSesion() {
   if (staffRow.solo_montajes) { window.location.href = "montador.html"; return; }
   staffUserId = staffRow.user_id;
   await llenarSelectEstado("filtro_estado", "");
-  try {   // desplegable de tiendas del buscador: solo tiendas activas (tiendas_activas.js)
-    const ts = soloTiendasActivas(await cargarTodasTiendas(), await idsTiendasActivas(client));
-    document.getElementById("filtro_tienda").innerHTML = '<option value="">Todas las tiendas</option>' + ts.map(t => `<option value="${t.id}">${escMont(t.nombre)}</option>`).join("");
-  } catch (_) {}
+  await llenarFiltroTiendas();
   cargarAvisoServicios();
   cargarAvisoCambiosTienda();
   cargarAvisoE2448();
@@ -931,6 +936,28 @@ async function cargarTiposLinea() {
 }
 
 let todasTiendasCache = null;
+/* Desplegable «Tienda» del buscador (30-11-2026, petición de Arturo): arriba las activas (tiendas_activas.js) y debajo
+   todas las demás con las que hemos trabajado alguna vez (tienen alguna orden: RPC tiendas_activas(año) del SQL 103).
+   Las que nunca han tenido una orden no salen. Al elegir una antigua se marca «Incluir años anteriores». */
+let tiendasAntiguasBusq = new Set();
+async function llenarFiltroTiendas() {
+  const sel = document.getElementById("filtro_tienda");
+  try {
+    const [todas, act, conOrd] = await Promise.all([cargarTodasTiendas(), idsTiendasActivas(client),
+      client.rpc("tiendas_activas", { p_anyo_desde: 1900 }).then(r => r.error ? null : new Set((r.data || []).map(x => x.id)))]);
+    const opt = t => `<option value="${t.id}">${escMont(t.nombre)}</option>`;
+    if (!act) { sel.innerHTML = '<option value="">Todas las tiendas</option>' + todas.filter(t => !conOrd || conOrd.has(t.id)).map(opt).join(""); return; }
+    const activas = todas.filter(t => act.has(t.id)), antiguas = todas.filter(t => !act.has(t.id) && (!conOrd || conOrd.has(t.id)));
+    tiendasAntiguasBusq = new Set(antiguas.map(t => t.id));
+    sel.innerHTML = '<option value="">Todas las tiendas</option>' +
+      `<optgroup label="Trabajando ahora (${activas.length})">${activas.map(opt).join("")}</optgroup>` +
+      (antiguas.length ? `<optgroup label="Han trabajado con nosotros antes (${antiguas.length})">${antiguas.map(opt).join("")}</optgroup>` : "");
+  } catch (e) { console.warn("filtro de tiendas:", e); }
+}
+function tiendaElegidaBuscador() {
+  if (tiendasAntiguasBusq.has(document.getElementById("filtro_tienda").value)) document.getElementById("incluir_anteriores").checked = true;
+}
+
 async function cargarTodasTiendas() {
   if (todasTiendasCache && todasTiendasCache.length) return todasTiendasCache;
   const { data, error } = await client.from("tiendas").select("id, nombre, codigo_legado, codigo").order("nombre");
@@ -1584,12 +1611,14 @@ async function cargarPedidos() {
   const cliente = document.getElementById("filtro_cliente").value.trim();
   const numPedido = document.getElementById("filtro_num_pedido").value.trim();
   const telefono = document.getElementById("filtro_telefono").value.replace(/\D/g, "");   // solo los dígitos
+  const direccion = document.getElementById("filtro_direccion").value.trim();
+  const poblacion = document.getElementById("filtro_poblacion").value.trim();
   const importe = parseFloat(document.getElementById("filtro_importe").value);
   const prevDesde = document.getElementById("prev_desde").value;
   const prevHasta = document.getElementById("prev_hasta").value;
 
   // De inicio no se carga nada: hay que buscar (por número de orden, cliente, fechas, etc.)
-  if (!estado && !tiendaFiltro && isNaN(anyoDesde) && isNaN(anyoHasta) && isNaN(pedido) && !cliente && !telefono && !numPedido && isNaN(importe) && !prevDesde && !prevHasta) {
+  if (!estado && !tiendaFiltro && isNaN(anyoDesde) && isNaN(anyoHasta) && isNaN(pedido) && !cliente && !telefono && !direccion && !poblacion && !numPedido && isNaN(importe) && !prevDesde && !prevHasta) {
     document.getElementById("aviso_carga").textContent = "Rellena algún filtro y pulsa \"Buscar\" para ver órdenes.";
     if (tabla) tabla.setData([]);
     return;
@@ -1608,7 +1637,7 @@ async function cargarPedidos() {
   const desdeEfectivo = (incluirAnteriores || hayFechasPrev) ? anyoDesde : Math.max(isNaN(anyoDesde) ? anyoMinimo : anyoDesde, anyoMinimo);
 
   let query = client.from("ordenes")
-    .select("anyo, orden, nombre_cli, num_pedido, estado, con_incidencia, cierre_motivo, fecha_creacion, fecha_prev_montaje, importe_total, creado_por, modificado_por, modificado_at, tiendas ( nombre )")
+    .select("anyo, orden, nombre_cli, num_pedido, estado, con_incidencia, cierre_motivo, fecha_creacion, fecha_prev_montaje, importe_total, creado_por, modificado_por, modificado_at, domicilio_cli, localidad_cli, tiendas ( nombre )")
     .order("anyo", { ascending: false })
     .order("orden", { ascending: false })
     .limit(500);
@@ -1618,6 +1647,9 @@ async function cargarPedidos() {
   if (!isNaN(pedido)) query = query.eq("orden", pedido);
   if (cliente) query = query.ilike("nombre_cli", patronBusq(cliente));
   if (numPedido) query = query.ilike("num_pedido", patronBusq(numPedido));
+  // Dirección: se quita el tipo de vía del principio («calle», «c/», «avda.»…), porque cada orden lo tiene escrito de una manera
+  if (direccion) query = query.ilike("domicilio_cli", patronBusq(direccion.replace(/^\s*(calle|carrer|c\/|cl\.?|c\.|avenida|avinguda|avda\.?|av\.?|plaza|pla[çc]a|pza\.?|pl\.?|paseo|passeig|p[º°]\.?|camino|cam[ií]|carretera|ctra\.?|partida|pda\.?|urbanizaci[oó]n|urb\.?)(\s+|(?<=[\/.])\s*)/i, "") || direccion));
+  if (poblacion) query = query.ilike("localidad_cli", patronBusq(poblacion));
   // Teléfono: se busca en el teléfono 1 y en el 2. Se intercala un comodín entre dígitos para que valga
   // aunque esté guardado con espacios o guiones ("600 12 34 56" se encuentra escribiendo 600123456).
   if (telefono) { const pat = "*" + telefono.split("").join("*") + "*"; query = query.or(`telefono_cli.ilike.${pat},telefono2_cli.ilike.${pat}`); }
@@ -1641,6 +1673,8 @@ async function cargarPedidos() {
     { title: "Año", field: "anyo", width: 70 },
     { title: "Orden", field: "orden", width: 110, formatter: (c) => { const d = c.getData(); return d.orden + globo(d.anyo, d.orden); } },
     { title: "Cliente", field: "nombre_cli", minWidth: 220 },
+    { title: "Dirección", field: "domicilio_cli", minWidth: 200 },
+    { title: "Población", field: "localidad_cli", minWidth: 130 },
     { title: "Tienda", field: "tiendas.nombre", minWidth: 200 },
     { title: "Referencia de pedido", field: "num_pedido", minWidth: 170 },
     { title: "F. prev. montaje", field: "fecha_prev_montaje", width: 130, formatter: (cell) => {
