@@ -92,6 +92,7 @@ button:disabled{opacity:.4;cursor:not-allowed;}
 .lin .cod{color:var(--muted);font-size:11px;}
 .lin.ign{opacity:.5;}
 .unir{display:flex;gap:8px;align-items:center;margin:8px 0 12px;flex-wrap:wrap;}
+.junta{border:2px solid #7c3aed;background:#f5f3ff;border-radius:8px;padding:10px 12px;margin:0 0 12px}.junta button{background:#7c3aed}
 .grupo{display:grid;grid-template-columns:1fr 78px 78px 26px;gap:8px;align-items:center;border:1px solid var(--border);border-left:5px solid #999;border-radius:8px;padding:8px 10px;margin-bottom:6px;background:#fff;font-size:13px;}
 .grupo .gh{color:var(--muted);font-size:11px;}
 .grupo input{padding:5px 6px;}
@@ -261,14 +262,15 @@ function pintaPanel(){
   h+=`</div>`;
   if(s.ords.length){
     const base=s.ords.filter(x=>x!=='NUEVA'&&!bloq(ORDM[x]));
-    h+=`<div class="sec"><h4><span class="num">3</span>Casar líneas <span style="font-weight:400;color:var(--muted);font-size:12px">marca varias a cada lado y pulsa «Unir» (propuesta automática sencilla: revísala)</span></h4>${s.ords.some(id=>olines(ordenObj(id,cur),cur).some(l=>l.nueva||fabOk(cur,l.fab)!=='no'))?'':`<div class="avisos" style="margin-bottom:8px;background:#fef2f2;border-color:#fecaca;color:#7f1d1d"><b>Ninguna línea de esta orden es de ${esc(d.fabricante||'este fabricante')}.</b> No se puede ligar nada con otro fabricante: añade las líneas del albarán como líneas nuevas.</div>`}<div class="cols"><div><h5>Líneas del fabricante (albarán)</h5>`;
+    h+=`<div class="sec"><h4><span class="num">3</span>Casar líneas <span style="font-weight:400;color:var(--muted);font-size:12px">marca varias a cada lado y pulsa «Unir» (propuesta automática sencilla: revísala)</span></h4>${s.ords.some(id=>olines(ordenObj(id,cur),cur).some(l=>l.nueva||fabOk(cur,l.fab)!=='no'))?'':`<div class="avisos" style="margin-bottom:8px;background:#fef2f2;border-color:#fecaca;color:#7f1d1d"><b>Ninguna línea de esta orden es de ${esc(d.fabricante||'este fabricante')}.</b> No se puede ligar nada con otro fabricante: añade las líneas del albarán como líneas nuevas.</div>`}<div class="cols"><div><h5 style="display:flex;justify-content:space-between;align-items:center;gap:6px">Líneas del fabricante (albarán) <button class="sec2 peq" style="text-transform:none" onclick="marcaTodasA()">${s.sel.a.length&&s.sel.a.length===(d.lineas||[]).filter((_,k)=>!s.ign.includes(k)).length?"Desmarcar todas":"Marcar todas"}</button></h5>`;
     (d.lineas||[]).forEach((l,k)=>{const g=gDe(cur,'a',k),ig=s.ign.includes(k);
       h+=`<label class="lin ${s.sel.a.includes(k)?'sel':''} ${ig?'ign':''}" style="border-left-color:${g>=0?COL[g%7]:'#cbd5e1'}"><input type="checkbox" ${s.sel.a.includes(k)?'checked':''} onchange="tog('a',${k})"><span class="d"><b>${l.cant||1}×</b> ${esc(l.desc)}<div class="cod">${esc(l.cod||'')} ${g>=0?'<span class="chip c-gr">grupo '+(g+1)+'</span>':ig?'<span class="chip c-hecho">ignorada</span>':'<span class="chip c-rev">sin casar</span>'}</div>${g<0&&!ig&&base.length?`<div class="acciones"><button class="sec2 peq" onclick="event.preventDefault();addLinea(${k})">➕ Añadir como línea nueva a la orden${base.length>1?' '+base[0]:''}</button></div>`:''}</span>${g<0?`<button class="sec2 peq" onclick="event.preventDefault();ign(${k})">${ig?'Quitar':'Ignorar'}</button>`:''}</label>`;});
     h+=`</div><div><h5>Líneas de nuestras órdenes <span style="text-transform:none;color:#1e3a8a">(solo se ligan las de ${esc(d.fabricante||'este fabricante')})</span></h5>`;
     s.ords.forEach(id=>{const o=ordenObj(id,cur);h+=`<div style="font-size:12px;font-weight:700;margin:6px 0 4px">${id==='NUEVA'?'Orden nueva':'Orden '+o.i} · ${esc(o.c)}</div>`;
       olines(o,cur).forEach(l=>{const g=gDe(cur,'o',l.key),fo=l.nueva?'ok':fabOk(cur,l.fab);
-        h+=`<label class="lin ${s.sel.o.includes(l.key)?'sel':''} ${fo==='no'?'ign':''}" style="border-left-color:${fo==='no'?'#dc2626':g>=0?COL[g%7]:'#cbd5e1'}"><input type="checkbox" ${s.sel.o.includes(l.key)?'checked':''} ${fo==='no'?'disabled':''} onchange="tog('o','${l.key}')"><span class="d">${l.nueva?`<input type="number" min="1" style="width:52px;padding:3px 5px" value="${l.cant}" onclick="event.stopPropagation()" onchange="editL('${l.key}','cant',this.value)"> × <input style="width:calc(100% - 66px);padding:3px 6px" value="${esc(l.desc)}" onclick="event.stopPropagation()" onchange="editL('${l.key}','desc',this.value)">`:`<b>${l.cant}×</b> ${esc(l.desc)}`}<div class="cod">${fo==='no'?`<span class="chip c-no">Otro fabricante: ${esc(l.fab)}</span> <button class="sec2 peq" onclick="event.preventDefault();marcaMismo(${JSON.stringify(l.fab).replace(/"/g,'&quot;')})">Son el mismo fabricante</button>`:fo==='gen'?`<span class="chip c-hecho">Fabricante genérico${l.fab?': '+esc(l.fab):''}</span>`:`<span class="chip c-ok">${esc(l.fab||'')}</span>${aliasIdx(d.fabricante,l.fab)>=0?` <span class="chip c-gr">equivalencia anotada</span> <button class="sec2 peq" onclick="event.preventDefault();desmarca(${aliasIdx(d.fabricante,l.fab)})">↩ Deshacer</button>`:''}`} · ${l.nueva?'<span class="chip c-gr">línea nueva (editable): se añadirá a la orden</span>':(l.rec==='S'?'ya recibida':'pendiente')} ${g>=0?'<span class="chip c-gr">grupo '+(g+1)+'</span>':''}</div></span></label>`;});});
+        h+=`<label class="lin ${s.sel.o.includes(l.key)?'sel':''} ${fo==='no'?'ign':''}" style="border-left-color:${fo==='no'?'#dc2626':g>=0?COL[g%7]:'#cbd5e1'}"><input type="checkbox" ${s.sel.o.includes(l.key)?'checked':''} ${fo==='no'?'disabled':''} onchange="tog('o','${l.key}')"><span class="d">${l.nueva?`<input type="number" min="1" style="width:52px;padding:3px 5px" value="${l.cant}" onclick="event.stopPropagation()" onchange="editL('${l.key}','cant',this.value)"> × <input style="width:calc(100% - 66px);padding:3px 6px" value="${esc(l.desc)}" onclick="event.stopPropagation()" onchange="editL('${l.key}','desc',this.value)">`:`<b>${l.cant}×</b> ${esc(l.desc)}`}<div class="cod">${fo==='no'?`<span class="chip c-no">Otro fabricante: ${esc(l.fab)}</span> <button class="sec2 peq" onclick="event.preventDefault();marcaMismo(${JSON.stringify(l.fab).replace(/"/g,'&quot;')})">Son el mismo fabricante</button>`:fo==='gen'?`<span class="chip c-hecho">Fabricante genérico${l.fab?': '+esc(l.fab):''}</span>`:`<span class="chip c-ok">${esc(l.fab||'')}</span>${aliasIdx(d.fabricante,l.fab)>=0?` <span class="chip c-gr">equivalencia anotada</span> <button class="sec2 peq" onclick="event.preventDefault();desmarca(${aliasIdx(d.fabricante,l.fab)})">↩ Deshacer</button>`:''}`} · ${l.nueva?(g>=0?'<span class="chip c-gr">línea nueva (editable): se añadirá a la orden</span>':'<span class="chip c-hecho">sin casar: no se creará</span>'):(l.rec==='S'?'ya recibida':'pendiente')} ${g>=0?'<span class="chip c-gr">grupo '+(g+1)+'</span>':''}</div></span></label>`;});});
     h+=`</div></div><div class="unir"><button onclick="une()" ${s.sel.a.length&&s.sel.o.length?'':'disabled'}>🔗 Unir seleccionadas</button><span style="font-size:12px;color:var(--muted)">Muchas del fabricante → una nuestra, o una → varias. Lo que no esté en la orden se puede añadir como línea nueva.</span></div>`;
+    h+=juntaHTML();
     if(s.grupos.length){h+=`<h5 style="margin:6px 0;font-size:12px;color:var(--muted);text-transform:uppercase">Grupos que se registrarán</h5>`;
       s.grupos.forEach((g,gi)=>{const nk=g.o.find(k=>{const l=lineaPorKey(cur,k);return l&&l.nueva;}),nl=nk?lineaPorKey(cur,nk):null;
         const per=g.o.length>1?' (repartido a partes iguales entre '+g.o.length+' líneas)':'';
@@ -293,6 +295,31 @@ function limpiaExtras(){const s=ST[cur];const usadas=new Set(s.grupos.flatMap(g=
 function une(){const s=ST[cur];if(!s.sel.a.length||!s.sel.o.length)return;if(s.sel.o.some(k=>{const ln=lineaPorKey(cur,k);return ln&&!ln.nueva&&fabOk(cur,ln.fab)==='no';}))return toast('Hay una línea de otro fabricante: no se puede ligar.');
   s.grupos.forEach(g=>{g.a=g.a.filter(x=>!s.sel.a.includes(x));g.o=g.o.filter(x=>!s.sel.o.includes(x));});s.grupos=s.grupos.filter(g=>g.a.length&&g.o.length);
   s.ign=s.ign.filter(x=>!s.sel.a.includes(x));s.grupos.push({a:[...s.sel.a].sort((x,y)=>x-y),o:[...s.sel.o],b:null,p:null});s.sel={a:[],o:[]};limpiaExtras();pinta();}
+/* «Juntar en una sola línea»: varias líneas del albarán (módulo cajones, módulo puertas, vitrina…) → UNA línea nueva
+   de la orden (p. ej. «Composición comedor»), en la orden nueva o en una orden ya creada. La línea se crea al confirmar. */
+function destJunta(){const s=ST[cur];return s.ords.filter(x=>x==='NUEVA'||(ORDM[x]&&!bloq(ORDM[x])));}
+function juntaHTML(){const s=ST[cur],d=DOCS[cur],n=s.sel.a.length;const ds=destJunta();
+  if(n<2||s.sel.o.length||!ds.length)return '';
+  const j=s.junta||(s.junta={});
+  if(j.nombre==null||j.auto){j.auto=true;j.nombre=[...new Set(s.sel.a.map(k=>corto(d.lineas[k].desc)))].join(' + ');}
+  const oid=ds.some(x=>String(x)===String(j.oid))?j.oid:(ds.includes('NUEVA')?'NUEVA':ds[0]);j.oid=oid;
+  const op=ds.map(x=>`<option value="${esc(String(x))}" ${String(x)===String(oid)?'selected':''}>${x==='NUEVA'?'la orden nueva':'la orden '+x+' · '+esc((ORDM[x].c||'').slice(0,24))}</option>`).join('');
+  return `<div class="junta"><div style="font-weight:700;margin-bottom:6px">🧩 Juntar las ${n} líneas marcadas del albarán en UNA sola línea de la orden</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">${s.sel.a.map(k=>esc(String(d.lineas[k].desc).slice(0,30))).join(' + ')}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="number" min="1" title="Cantidad" style="width:58px;padding:5px 6px" value="${esc(j.cant||1)}" onchange="ST[cur].junta.cant=this.value"> ×
+    <input id="junta_nombre" style="flex:1;min-width:200px;padding:5px 8px" placeholder="Nombre de la línea, p. ej. Composición comedor" value="${esc(j.nombre)}" oninput="ST[cur].junta.nombre=this.value;ST[cur].junta.auto=false" onkeydown="if(event.key==='Enter')juntar()">
+    ${ds.length>1?`en <select onchange="ST[cur].junta.oid=this.value" style="padding:5px">${op}</select>`:`<span style="font-size:12px">en ${oid==='NUEVA'?'la orden nueva':'la orden '+oid}</span>`}
+    <button onclick="juntar()">🧩 Juntar en una línea</button></div></div>`;}
+function juntar(){const s=ST[cur],d=DOCS[cur],j=s.junta||{};const a=[...s.sel.a].sort((x,y)=>x-y);if(a.length<2)return;
+  const ds=destJunta(),oid=ds.find(x=>String(x)===String(j.oid));if(oid==null)return toast('Elige la orden donde va la línea.');
+  const nom=String(j.nombre||'').trim();if(!nom){toast('Escribe el nombre de la línea (p. ej. «Composición comedor»).');const e=document.getElementById('junta_nombre');if(e)e.focus();return;}
+  const key=oid+'#x'+(++s.xn);
+  s.extra.push({key,oid,desc:nom,cant:Math.max(1,Number(j.cant)||1),fab:d.fabricante||''});
+  s.grupos.forEach(g=>{g.a=g.a.filter(x=>!a.includes(x));});s.grupos=s.grupos.filter(g=>g.a.length&&g.o.length);
+  s.ign=s.ign.filter(x=>!a.includes(x));
+  s.grupos.push({a,o:[key],b:null,p:null});s.sel={a:[],o:[]};s.junta=null;limpiaExtras();pinta();
+  toast('Las '+a.length+' líneas del albarán irán en una sola línea «'+nom+'» de '+(oid==='NUEVA'?'la orden nueva':'la orden '+oid)+'. Se crea de verdad al confirmar la entrada.');}
+function marcaTodasA(){const s=ST[cur],d=DOCS[cur];const todas=(d.lineas||[]).map((_,k)=>k).filter(k=>!s.ign.includes(k));s.sel.a=s.sel.a.length===todas.length?[]:todas;pintaPanel();}
 function quitaG(gi){ST[cur].grupos.splice(gi,1);limpiaExtras();pinta();}
 function setG(gi,k,v){const g=ST[cur].grupos[gi];g[k]=v===''?null:Number(v);if(k==='p')g.pm=true;pintaPanel();}
 function editL(key,k,v){const e=ST[cur].edit;e[key]=Object.assign({},e[key],{[k]:k==='cant'?Math.max(1,Number(v)||1):v});pintaPanel();}
@@ -367,6 +394,7 @@ async function creaOrdenNueva(){
   const no={i:orden,a:anyo,tid:ref.tid,t:n.tienda,c:n.cliente||'',p:n.pedido||'',e:'en_proceso',d:new Date().toISOString().slice(0,10),l:lin};
   no._nums=nums(no.p);no._toks=ntoks(no.c+' '+no.p);no._tset=tk(no.t);no._ltoks=ntoks('');no._fabs=new Set();
   ORD.push(no);ORDM[orden]=no;
+  s.extra=s.extra.filter(e=>e.oid!=="NUEVA");
   s.ords=s.ords.map(x=>x==='NUEVA'?orden:x);
   s.grupos.forEach(g=>{g.o=g.o.map(k=>mapa[k]!==undefined?orden+'#'+mapa[k]:k);});
   return no;}
