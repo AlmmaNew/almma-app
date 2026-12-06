@@ -50,6 +50,8 @@ body #b_mas.activo{border-color:#93c5fd;color:#1d4ed8;background:#eff6ff;}
 .mini-pie > span{background:rgba(255,255,255,.92);border-radius:999px;padding:3px 10px;box-shadow:0 1px 3px rgba(15,23,42,.15);}
 .mini-pie .mini-ruta:empty{display:none;} .mini-pie .mini-ruta{color:#1d4ed8;font-weight:600;}
 .mini-pie .mini-amp{margin-left:auto;color:#1d4ed8;font-weight:700;}
+.mini-resalte{width:26px;height:26px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 2px var(--c),0 2px 6px rgba(15,23,42,.5);animation:latido 1.2s ease-in-out infinite;}
+@keyframes latido{0%,100%{transform:scale(.8);}50%{transform:scale(1.1);}}
 @media(max-width:1250px){
   .cuerpo{grid-template-columns:1fr;}
   .lado{position:static;max-height:none;}
@@ -1113,7 +1115,7 @@ function filaPendiente(o){
   const tTxt = T.sinLineas ? "Sin artículos" : T.t != null ? hm(T.t) + " h" : T.parcial ? hm(T.parcial) + " h + ?" : "Poner tiempo";
   const sac = sacadas[o.n], urg = urgentes[o.n], e48 = ent2448[o.n];
   const h48 = e48 ? (new Date(e48.limite_hasta) < new Date() ? -1 : Math.floor(horasLab2448(new Date(e48.limite_hasta)))) : 0;
-  return '<tbody class="ord"><tr class="fila' + (sac ? " sacada" : "") + (urg ? " urgente" : e48 ? " e48" : "") + '"><td style="width:96px" rowspan="2">' +
+  return '<tbody class="ord" data-n="' + o.n + '"><tr class="fila' + (sac ? " sacada" : "") + (urg ? " urgente" : e48 ? " e48" : "") + '"><td style="width:96px" rowspan="2">' +
       (haySacadas ? '<input type="checkbox" class="marca" title="Marcar" ' + (marcadas.has(o.n) ? "checked" : "") + ' onchange="marcar(\'' + o.n + '\', this.checked)">' : "") +
       '<a href="pedidos.html?anyo=' + o.anyo + '&orden=' + o.orden + '" target="_blank"><b>' + o.n + '</b></a>' +
       (o.inc ? '<div><span class="est incidencia" title="Orden de incidencia: ya tiene todo lo necesario (en casa del cliente o en el almacén), se puede hacer">⚠ Incidencia</span></div>' : "") +
@@ -1314,13 +1316,14 @@ async function verMapaZonas(conservar){   // conservar = true: vuelve a dibujar 
 }
 /* ---------- minimapa siempre a la vista (6-12-2026): las mismas órdenes y colores que el mapa de zonas, sin poder tocarlo;
    al pincharlo se abre el mapa de zonas grande. Solo se redibuja si cambian los puntos o la lista de ruta. ---------- */
-let mapaMini = null, capaMini = null, firmaMini = "", tMini = null;
+let mapaMini = null, capaMini = null, firmaMini = "", tMini = null, posMini = {}, vistaMini = null, marcaMini = null, movidoMini = false;
 const pintarMiniDiferido = () => { clearTimeout(tMini); tMini = setTimeout(pintarMiniMapa, 300); };
 async function pintarMiniMapa(){
   const div = document.getElementById("mini_mapa"), txt = document.getElementById("mini_txt"); if (!div) return;
   const zs = zonasDeOrdenes(pendientesVisibles());
   const puntos = zs.flatMap(Z => Object.values(Z.pobs).filter(P => P.pos).map(P => ({ P, Z, urg: P.ords.some(o => urgentes[o.n]) })));
   const nOrd = puntos.reduce((s, x) => s + x.P.n, 0);
+  posMini = {}; puntos.forEach(({ P, Z }) => P.ords.forEach(o => posMini[o.n] = { pos: P.pos, color: Z.color }));
   txt.innerHTML = nOrd ? "<b>" + nOrd + "</b> sin agendar · " + zs.length + " zona" + (zs.length !== 1 ? "s" : "") : "Sin órdenes situadas";
   const ruta = rutaOrds().map(posRuta).filter(Boolean);
   const firma = puntos.map(x => x.P.pos.lat + "," + x.P.pos.lon + x.Z.color + x.P.n + (x.urg ? "u" : "")).join("|") + "#" + ruta.map(q => q.lat + "," + q.lon).join("|");
@@ -1342,8 +1345,26 @@ async function pintarMiniMapa(){
   const cerca = todos.filter(p => Math.hypot((p[0] - VLC.lat) * 111.2, (p[1] - VLC.lon) * 85.8) <= 60);
   const vista = cerca.length ? cerca : todos;
   mapaMini.invalidateSize();
-  if (vista.length) mapaMini.fitBounds(vista, { padding: [12, 12], maxZoom: 11 }); else mapaMini.setView([VLC.lat, VLC.lon], 9);
+  vistaMini = vista; movidoMini = false; if (marcaMini) { marcaMini.remove(); marcaMini = null; }
+  encuadrarMini();
 }
+function encuadrarMini(){ if (vistaMini && vistaMini.length) mapaMini.fitBounds(vistaMini, { padding: [12, 12], maxZoom: 11, animate: false }); else mapaMini.setView([VLC.lat, VLC.lon], 9, { animate: false }); }
+/* al pasar el ratón por una orden de la lista, su punto se resalta en el minimapa (si está fuera de lo que se ve, el mapa se mueve hasta él y vuelve después) */
+function resaltarEnMini(n){
+  if (!mapaMini || !window.L) return;
+  if (marcaMini) { marcaMini.remove(); marcaMini = null; }
+  const x = n && posMini[n];
+  if (!x) { if (movidoMini) { movidoMini = false; encuadrarMini(); } return; }
+  const ll = [x.pos.lat, x.pos.lon];
+  if (!mapaMini.getBounds().pad(-.08).contains(ll)) { mapaMini.setView(ll, Math.min(mapaMini.getZoom(), 10), { animate: false }); movidoMini = true; }
+  marcaMini = L.marker(ll, { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: "", iconSize: [26, 26], iconAnchor: [13, 13],
+    html: '<div class="mini-resalte" style="--c:' + x.color + '"></div>' }) }).addTo(mapaMini);
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const lista = document.getElementById("lista"); let actual = null;
+  lista.addEventListener("mouseover", ev => { const t = ev.target.closest("tbody.ord"); const n = t ? t.dataset.n : null; if (n !== actual) { actual = n; resaltarEnMini(n); } });
+  lista.addEventListener("mouseleave", () => { actual = null; resaltarEnMini(null); });
+});
 /* Globo de un punto del mapa de zonas: cada orden con su tienda, las fotos y el pedido que adjuntó la tienda (documentos_orden)
    y «📷 Ver la calle» (Google Street View en otra pestaña: la dirección solo va a Google si se pulsa, como el enlace de la ficha). */
 function urlCalle(o){
