@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALMMA - Mis pedidos</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="sesion.js"></script>
 <link href="https://cdn.jsdelivr.net/npm/tabulator-tables@5.6.1/dist/css/tabulator.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tabulator-tables@5.6.1/dist/js/tabulator.min.js"></script>
@@ -395,7 +395,7 @@ function nombreSeguroArchivo(file) {
 // devuelve null si fue bien, o el motivo del fallo
 async function guardarPdfSoporte(anyo, orden, file) {
   const ruta = `${anyo}/${orden}/documentos/${Date.now()}_${nombreSeguroArchivo(file)}`;
-  const { error: errSub } = await client.storage.from("ordenes-adjuntos").upload(ruta, file, { contentType: file.type });
+  const { error: errSub } = await client.storage.from("ordenes-adjuntos").upload(ruta, file, { contentType: file.type || "application/pdf" });
   if (errSub) return errSub.message;
   const { error: errFila } = await client.from("documentos_orden").insert({ anyo, orden, storage_path: ruta, nombre: file.name });
   return errFila ? errFila.message : null;
