@@ -67,44 +67,60 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
 @media (max-width:1100px){#visor_tarifa{right:0;}}
 /* --- ficha de la orden: cabecera con resumen --- */
 #panel_detalle{background:#f8fafc;}
-#panel_detalle .panel-head{padding:16px 24px 12px;background:#fff;border-top:6px solid var(--est,#94a3b8);border-bottom:1px solid var(--border);}
+#panel_detalle{overflow-y:auto;}
+#panel_detalle > *{flex-shrink:0;}
+#panel_detalle .panel-head{position:sticky;top:0;z-index:4;padding:12px 24px 10px;background:#fff;border-top:7px solid var(--est,#94a3b8);}
+#d_datos{background:#fff;padding:0 24px 14px;border-bottom:1px solid var(--border);}
 .ph-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.ph-num{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.3px;}
+.ph-num{font-size:17px;font-weight:800;color:#0f172a;letter-spacing:.3px;}
+body #panel_detalle .ph-top .estado-pill{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:5px 14px;background:var(--est);color:#fff;box-shadow:none;}
+body #panel_detalle .ph-top .estado-pill.claro{color:#422006;}
 .ph-spacer{flex:1;}
 .ph-btn{padding:6px 12px;font-size:13px;}
 .ph-del{color:#dc2626 !important;border-color:#fca5a5 !important;}
 .ph-del:hover{background:#fef2f2 !important;}
 .tarjeta-peligro{border-color:#fecaca;margin-top:24px;}
 .tarjeta-peligro .tarjeta-titulo{color:#b91c1c;}
-.ph-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;margin-right:4px;}
-.ph-cliente{font-size:24px;font-weight:700;margin:8px 0 4px;line-height:1.2;}
-.ph-cliente.vacio{color:var(--muted);font-weight:500;font-style:italic;}
-.ph-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#374151;}
-.ph-meta a{color:var(--primary);text-decoration:none;}
-.ph-meta b{color:var(--muted);font-weight:600;}
-.ph-pasos{display:flex;gap:0;margin:14px 0 4px;}
-.ph-paso{flex:1;position:relative;padding:0 6px 0 0;}
-.ph-paso .barra-p{height:6px;border-radius:3px;background:#e5e7eb;margin-bottom:6px;}
-.ph-paso.hecho .barra-p{background:var(--est,#2563eb);}
-.ph-paso.parcial .barra-p{background:linear-gradient(90deg,var(--est,#2563eb) 50%,#e5e7eb 50%);}
-.ph-paso .t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
-.ph-paso.hecho .t,.ph-paso.parcial .t{color:var(--text);}
-.ph-paso .v{font-size:13px;margin-top:1px;}
-.ph-paso .v.nada{color:#9ca3af;}
-.ph-auditoria{color:var(--muted);font-size:11px;margin-top:6px;}
-#panel_detalle .tabs{display:flex;gap:4px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--border);flex-wrap:wrap;}
-#panel_detalle .tab-btn{background:none;border:1px solid transparent;color:#4b5563;padding:6px 11px;font-size:13px;font-weight:600;border-radius:8px;}
+.ph-badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:700;margin-right:4px;}
+.ph-cliente{font-size:26px;font-weight:800;margin:6px 0 0;line-height:1.2;text-transform:uppercase;color:#0f172a;}
+.ph-cliente.vacio{text-transform:none;color:var(--muted);font-weight:500;font-style:italic;}
+.ph-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#cbd5e1;gap:1px;}
+.ph-meta > div{background:#f8fafc;padding:8px 12px;}
+.ph-meta .k{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#475569;}
+.ph-meta .v{font-size:16px;font-weight:700;color:#0f172a;margin-top:2px;overflow-wrap:anywhere;}
+.ph-meta a{color:#1d4ed8;text-decoration:none;}
+.ph-pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px;}
+.ph-paso{border:1px solid #cbd5e1;border-top:6px solid #cbd5e1;border-radius:8px;padding:6px 10px 8px;background:#fff;}
+.ph-paso.hecho{border-color:#86efac;border-top-color:#16a34a;background:#f0fdf4;}
+.ph-paso.parcial{border-color:#fcd34d;border-top-color:#f59e0b;background:#fffbeb;}
+.ph-paso .t{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#475569;}
+.ph-paso.hecho .t{color:#15803d;}
+.ph-paso.parcial .t{color:#b45309;}
+.ph-paso .v{font-size:15px;font-weight:700;margin-top:2px;color:#0f172a;}
+.ph-paso .v.nada{color:#64748b;font-weight:500;}
+@media (max-width:700px){.ph-pasos{grid-template-columns:1fr 1fr;}.ph-cliente{font-size:20px;}#panel_detalle .panel-head{padding:10px 14px 8px;}#d_datos{padding:0 14px 12px;}.ph-meta{grid-template-columns:1fr 1fr;}}
+.ph-auditoria{color:#475569;font-size:12.5px;margin-top:8px;}
+#panel_detalle .tabs{position:sticky;top:var(--alto-cab,90px);z-index:3;display:flex;gap:4px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+#panel_detalle .tab-btn{background:none;border:1px solid transparent;color:#334155;padding:6px 11px;font-size:13.5px;font-weight:700;border-radius:8px;}
 #panel_detalle .tab-btn:hover{background:#f1f5f9;opacity:1;}
-#panel_detalle .tab-btn.activa{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;}
-#panel_detalle .tab-panel{display:none;padding:18px 24px;overflow-y:auto;flex:1;}
+#panel_detalle .tab-btn.activa{background:#1d4ed8;color:#fff;border-color:#1d4ed8;}
+#panel_detalle .tab-panel{display:none;padding:18px 24px;overflow-x:auto;flex:1 0 auto;}
+#panel_detalle .campo label{color:#334155;font-size:12.5px;font-weight:700;}
+#panel_detalle .campo input,#panel_detalle .campo select,#panel_detalle .campo textarea{font-size:15px;color:#0f172a;font-weight:600;border-color:#94a3b8;}
+#panel_detalle .campo input::placeholder,#panel_detalle .campo textarea::placeholder{font-weight:400;}
+#panel_detalle .tarjeta-titulo{font-size:14px;font-weight:800;border-bottom:2px solid #dbeafe;padding-bottom:6px;}
+#panel_detalle .mini-list{font-size:14.5px;line-height:1.45;}
+#panel_detalle .mini-list .item{padding:10px 14px;}
+#panel_detalle .mini-list .item .meta{color:#334155;font-size:13px;margin-top:4px;}
 #panel_detalle .tab-panel.activa{display:block;}
+@media (max-width:700px){#panel_detalle{left:0;right:auto;width:100vw;}#panel_detalle .tabs{flex-wrap:nowrap;overflow-x:auto;padding:6px 10px;}#panel_detalle .tab-btn{flex:none;}#panel_detalle .tab-panel{padding:14px;}.ph-top{padding-right:46px;}.ph-top .ph-btn{position:absolute;top:8px;right:12px;}.ph-spacer{display:none;}}
 .tarjeta{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px 16px 4px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.03);}
 .tarjeta > button{margin-bottom:12px;}
 .tarjeta-titulo{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#1e3a8a;margin-bottom:10px;}
 .dato{font-size:14px;padding:8px 0;font-weight:600;}
 .casilla{display:flex !important;align-items:center;gap:6px;font-size:14px !important;color:var(--text) !important;padding:8px 0;}
 .casilla input{width:auto !important;}
-#pie_grabar{display:none;align-items:center;gap:12px;justify-content:flex-end;padding:10px 96px 10px 24px;background:#fff;border-top:1px solid var(--border);}
+#pie_grabar{position:sticky;bottom:0;z-index:3;display:none;align-items:center;gap:12px;justify-content:flex-end;padding:10px 96px 10px 24px;background:#fff;border-top:1px solid var(--border);}
 #pie_grabar.ver{display:flex;}
 #pie_grabar .meta{font-size:12px;color:var(--muted);}
 #pie_grabar button{padding:9px 20px;font-weight:600;}
@@ -124,6 +140,8 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px 16px;}
 .lineas-table{width:100%;font-size:13px;border-collapse:separate;border-spacing:0;margin-top:8px;border:1px solid #bfdbfe;border-radius:8px;overflow:hidden;}
 .lineas-table th{background:#dbeafe;color:#1e3a8a;font-weight:700;padding:8px 8px;text-align:left;border-bottom:2px solid #93c5fd;}
+.pt-t{font-weight:800;margin:14px 0 4px}.pt-f{display:flex;gap:6px 16px;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid #ddd6fe;border-radius:8px;padding:8px 12px;margin-bottom:6px}.pt-f>div:first-child{flex:1 1 220px}
+.pt-op{display:inline-flex;gap:6px;align-items:center;margin-right:14px;cursor:pointer;font-weight:600}.pt-op input{width:auto;margin:0}
 .lineas-table td{border-bottom:1px solid #dbeafe;padding:9px 8px;text-align:left;vertical-align:middle;}
 .lineas-table tr:last-child td{border-bottom:none;}
 .lineas-table tbody tr:nth-child(even) td{background:#f5f9ff;}
@@ -205,11 +223,7 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
 .item-pendiente{border-left:5px solid #d97706 !important;background:#fffbeb !important;}
 .linea-recibida{border-left:5px solid #16a34a !important;background:#f6fef9 !important;}
 
-.chat{max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;margin-bottom:10px}
-.msg{max-width:78%;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
-.msg .quien{font-size:11px;font-weight:600;opacity:.75;margin-bottom:2px}
-.msg.mio{align-self:flex-end;background:#dbeafe;color:#1e3a8a}
-.msg.otro{align-self:flex-start;background:#f1f5f9;color:#1f2430;border:1px solid #e2e4eb}
+.chat{max-height:480px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;margin-bottom:10px}
 .chat-form{display:flex;gap:8px}.chat-form textarea{flex:1;padding:8px;border:1px solid #93c5fd;border-radius:6px;font:inherit;font-size:13px;resize:vertical;min-height:40px}
 .muted{color:#6b7280}
 .tr-tipo{border:2px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:10px 12px;margin:10px 0;}
@@ -219,10 +233,6 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
 /* 🚚 24h–48h: pendiente de respuesta de la tienda y ventana de envío */
 .e2448-pend{margin:6px 0 4px;padding:8px 12px;border-radius:8px;background:#fef3c7;border:1px solid #f59e0b;color:#78350f;}
 .e2448-pend.gris{background:#eef2ff;border-color:#a5b4fc;color:#3730a3;}
-#aviso_e2448.con-espera{background:#fffbeb;border-color:#f59e0b;}
-#aviso_e2448.con-espera summary{color:#92400e;}
-#aviso_e2448.con-solicitud{background:#f5f3ff;border-color:#7c3aed;}
-#aviso_e2448.con-solicitud summary{color:#5b21b6;}
 .e2448-sol{padding:10px 12px;border-radius:8px;background:#f5f3ff;border:1px solid #a78bfa;color:#3b0764;}
 .e2448-carga{margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;}
 .e2448-carga table{width:100%;border-collapse:collapse;font-size:12.5px;}
@@ -235,10 +245,10 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
 .e2448-op input{width:auto;}
 .e2448-op:has(input:checked){outline:2px solid #2563eb;background:#eff6ff;}</style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ALMMA"><script src="pwa.js" defer></script>
-<script src="campana.js"></script>
 <link rel="stylesheet" href="estilo_oficina.css">
 <script src="volver.js" defer></script>
 <script src="fondo_tienda.js?v=6" defer></script>
+<script src="avisos_oficina.js?v=8" defer></script>
 </head>
 <body>
 
@@ -289,23 +299,8 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
   <button class="secondary" onclick="logout()">Salir</button>
 </div>
 
-<details id="aviso_reservas" style="display:none;margin:12px 24px 0;background:#ecfeff;border:1px solid #0891b2;border-radius:8px;padding:8px 14px;">
-  <summary style="cursor:pointer;font-weight:600;color:#155e75;" id="aviso_reservas_t"></summary>
-  <div id="aviso_reservas_l" style="margin-top:8px;font-size:13px;"></div>
-</details>
-<details id="aviso_e2448" style="display:none;margin:12px 24px 0;background:#eff6ff;border:1px solid #3b82f6;border-radius:8px;padding:8px 14px;">
-  <summary style="cursor:pointer;font-weight:600;color:#1e3a8a;" id="aviso_e2448_t"></summary>
-  <div id="aviso_e2448_l" style="margin-top:8px;font-size:13px;"></div>
-</details>
-<!-- una tienda ha cambiado una orden YA AGENDADA (SQL 147): rojo y abierto, hasta «Marcar visto» -->
-<div id="aviso_cambios_tienda" style="display:none;margin:12px 24px 0;background:#fee2e2;border:2px solid #dc2626;border-radius:8px;padding:10px 14px;">
-  <div style="font-weight:700;color:#991b1b;font-size:15px;" id="aviso_cambios_tienda_t"></div>
-  <div id="aviso_cambios_tienda_l" style="margin-top:6px;font-size:13px;color:#7f1d1d;"></div>
-</div>
-<details id="aviso_servicios"style="display:none;margin:12px 24px 0;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:8px 14px;">
-  <summary style="cursor:pointer;font-weight:600;color:#92400e;" id="aviso_servicios_t"></summary>
-  <div id="aviso_servicios_l" style="margin-top:8px;font-size:13px;"></div>
-</details>
+<!-- bandeja de avisos por tipos (avisos_oficina.js, 20-12-2026): sustituye a los cuatro recuadros de antes y a la campana -->
+<div id="avisos_oficina"></div>
 
 <div class="barra">
   <div class="campo-mini" style="max-width:90px;">
@@ -494,11 +489,14 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
       <button class="secondary ph-btn" onclick="cerrarPanel()" title="Cerrar">✕</button>
     </div>
     <div class="ph-cliente" id="d_cliente"></div>
+  </div>
+  <div id="d_datos">
     <div class="ph-meta" id="d_meta"></div>
     <div class="ph-pasos" id="d_pasos"></div>
     <div class="ph-auditoria" id="d_auditoria"></div>
-    <div id="d_cambios_tienda" style="display:none;margin-top:8px;background:#fee2e2;border:2px solid #dc2626;border-radius:8px;padding:8px 12px;font-size:13px;color:#7f1d1d;"></div>
-    <div id="d_incid_tienda" style="display:none;margin-top:8px;background:#fff7ed;border:1px solid #fdba74;border-left:4px solid #f97316;border-radius:8px;padding:5px 10px;font-size:13px;color:#7c2d12;"></div>
+    <div id="d_anulada" style="display:none;margin-top:10px;background:#f1f5f9;border:2px solid #64748b;border-radius:12px;padding:12px 16px;font-size:14.5px;color:#1e293b;"></div>
+    <div id="d_cambios_tienda" style="display:none;"></div>
+    <div id="d_incid_tienda" style="display:none;margin-top:10px;background:#fff7ed;border:2px solid #f97316;border-radius:12px;padding:8px 14px;font-size:14.5px;color:#431407;"></div>
   </div>
 
   <div class="tabs">
@@ -507,6 +505,7 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
     <button class="tab-btn" data-tab="tab_urgente" id="btn_tab_urgente" onclick="cambiarTab('tab_urgente')">⚡ Urgente</button>
     <button class="tab-btn" data-tab="tab_lineas" onclick="cambiarTab('tab_lineas')">📦 Líneas</button>
     <button class="tab-btn" data-tab="tab_montaje" onclick="cambiarTab('tab_montaje')">🔧 Montaje</button>
+    <button class="tab-btn" data-tab="tab_montadores" onclick="cambiarTab('tab_montadores'); cargarNotasMont()">👷 Para montadores <span id="nm_num" style="display:none;background:#d97706;color:#fff;border-radius:10px;padding:0 7px;font-size:11px"></span></button>
     <button class="tab-btn" data-tab="tab_importes" onclick="cambiarTab('tab_importes')">💶 Importes</button>
     <button class="tab-btn" data-tab="tab_observaciones" onclick="cambiarTab('tab_observaciones')">📝 Observaciones</button>
     <button class="tab-btn" data-tab="tab_documentos" onclick="cambiarTab('tab_documentos')">📎 Documentos</button>
@@ -575,10 +574,16 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
       <div class="tarjeta-titulo">📅 Reserva de fecha sin mercancía <span class="meta" style="font-weight:normal;font-size:12px;">· la tienda también puede pedirla desde su pantalla</span></div>
       <div id="reserva_cuerpo" style="font-size:13px;"></div>
     </div>
+    <div class="tarjeta" id="tarjeta_anular">
+      <div class="tarjeta-titulo">🚫 Anular la orden</div>
+      <p class="meta" style="font-size:13px;margin:0 0 10px;">Para un pedido que ya no se va a entregar. No se borra nada: queda en gris, con <b>quién la anuló, cuándo y por qué</b>, y se puede recuperar.</p>
+      <button class="secondary" onclick="abrirAnular()">🚫 Anular la orden</button>
+      <div id="caja_anular" style="display:none;margin-top:12px;font-size:14px;"></div>
+    </div>
     <!-- Eliminar: lejos del botón de cerrar para que no se pulse sin querer (petición de Arturo) -->
     <div class="tarjeta tarjeta-peligro">
       <div class="tarjeta-titulo">Eliminar la orden</div>
-      <p class="meta" style="font-size:13px;margin:0 0 10px;">Borra para siempre la orden con todas sus líneas, citas, incidencias, fotos y llamadas. No se puede deshacer: te pedirá escribir el número de orden para confirmar.</p>
+      <p class="meta" style="font-size:13px;margin:0 0 10px;">Borra para siempre la orden con todas sus líneas, citas, incidencias, fotos y llamadas. La tienda no recibe ningún aviso: el pedido desaparece de su lista. Úsalo para las creadas por error; si el pedido se ha anulado, usa <b>🚫 Anular la orden</b>. No se puede deshacer: te pedirá escribir el número de orden para confirmar.</p>
       <button class="secondary ph-del" onclick="eliminarOrdenActiva()">🗑 Eliminar esta orden</button>
     </div>
   </div>
@@ -688,8 +693,10 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
       <button id="btn_nueva_linea" onclick="mostrarNuevaLinea(true)">+ Nueva línea</button>
       <button class="secondary" onclick="document.getElementById('cp_archivo').click()" title="Sube el pedido de la tienda: compara los datos con la orden (rellena lo que falta y eliges qué dato se queda si no coinciden) y eliges qué mercancía añadir">📄 Completar con pedido de la tienda</button>
       <input type="file" id="cp_archivo" accept="application/pdf,.pdf,image/*" style="display:none" onchange="completarConPedido(this)">
+      <button class="secondary" id="btn_partir" onclick="abrirPartir()" title="Para entregar ya una parte: lo que falta pasa a otra orden del mismo cliente">✂ Partir la orden</button>
       <span class="meta" id="cp_estado"></span>
     </div>
+    <div id="caja_partir" style="display:none;margin-top:10px;padding:14px 16px;border:2px solid #7c3aed;border-radius:10px;background:#faf5ff;box-sizing:border-box;max-width:calc(100vw - 44px);"></div>
     <div id="caja_nueva_linea" style="display:none;margin-top:10px;padding:14px;border:1px solid #93c5fd;border-radius:10px;background:#f5f9ff;">
     <h4 style="margin-top:0;" id="ln_titulo">Nueva línea</h4>
     <div class="linea-form">
@@ -734,11 +741,19 @@ input.bloq-tarifa{background:#e5e7eb;color:#374151;cursor:not-allowed;}
     <div id="caja_albaran_salida" style="display:none;margin-top:10px;padding:14px;border:1px solid #93c5fd;border-radius:10px;background:#f5f9ff;">
       <h4 style="margin-top:0;">Albarán de salida: marca las líneas que salen</h4>
       <div id="lista_albaran_salida"></div>
+      <div class="meta" id="alb_avisos" style="margin-top:8px"></div>
       <div style="margin-top:10px;">
         <button class="btn-mini" style="font-size:14px;padding:8px 16px;" onclick="generarAlbaranSalida()">Generar albarán (PDF)</button>
         <button class="secondary btn-mini" style="font-size:14px;padding:8px 16px;" onclick="document.getElementById('caja_albaran_salida').style.display='none'">Cancelar</button>
       </div>
     </div>
+  </div>
+
+  <!-- AVISOS PARA LOS MONTADORES (SQL 197): qué se imprime en el albarán y en la hoja de carga -->
+  <div class="tab-panel" id="tab_montadores">
+    <div class="meta" style="margin-bottom:10px">Lo que han dicho la tienda y el cliente. Marca dónde quieres que salga; puedes retocar el texto antes (el mensaje original no cambia). Se guarda solo.<br><b>Ojo:</b> el albarán lo lee y lo firma el cliente.</div>
+    <div id="nm_lista"></div>
+    <button class="secondary" onclick="nuevaNotaMont()">➕ Escribir otro aviso</button>
   </div>
 
   <!-- OBSERVACIONES -->
@@ -844,13 +859,25 @@ function proximamente(nombre) {
   alert(`"${nombre}" todavía no está construido en la app nueva — próximamente.`);
 }
 
+let tabAlAbrir = "";   // pestaña en la que se abre la ficha viniendo de la bandeja de avisos (pedidos.html?...&tab=)
 function cambiarTab(id) {
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("activa"));
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("activa"));
   document.getElementById(id).classList.add("activa");
-  document.querySelector(`.tab-btn[data-tab="${id}"]`).classList.add("activa");
+  const bt = document.querySelector(`.tab-btn[data-tab="${id}"]`); bt.classList.add("activa");
+  bt.parentElement.scrollLeft = bt.offsetLeft - 40;   // en el móvil las pestañas van en una fila que se desliza
+  // si se había bajado dentro de la pestaña anterior, la nueva empieza por arriba
+  const pan = document.getElementById("panel_detalle"), alto = document.getElementById("d_datos").offsetHeight; if (pan.scrollTop > alto) pan.scrollTop = alto;
   document.getElementById("pie_grabar").classList.toggle("ver", ["tab_cliente", "tab_pedido", "tab_montaje", "tab_importes"].includes(id));
 }
+
+// el número, el estado, el cliente y las pestañas se quedan fijos arriba; los datos y los avisos suben al bajar
+new ResizeObserver(() => document.getElementById("panel_detalle").style.setProperty("--alto-cab", document.getElementById("d_head").offsetHeight + "px")).observe(document.getElementById("d_head"));
+// viniendo de un aviso a una pestaña concreta, la ficha baja hasta ella aunque los recuadros de arriba lleguen un instante después (se para si se toca la pantalla)
+let seguirPestana = false;
+new ResizeObserver(() => { if (!seguirPestana) return; document.getElementById("panel_detalle").scrollTop = document.getElementById("d_datos").offsetHeight;
+  const bt = document.querySelector("#panel_detalle .tab-btn.activa"); bt.parentElement.scrollLeft = bt.offsetLeft - 40; }).observe(document.getElementById("d_datos"));
+["wheel", "touchstart", "mousedown", "keydown"].forEach(x => document.getElementById("panel_detalle").addEventListener(x, () => seguirPestana = false, { passive: true }));
 
 /* Cabecera de la ficha: resumen de un vistazo (cliente, tienda, contacto y en qué punto está la orden).
    Lee lo que ya está escrito en los campos, así refleja también lo recién grabado. */
@@ -863,14 +890,14 @@ function pintarResumenOrden(o) {
   const selEst = document.getElementById("ch_estado");
   const nomEstado = selEst.selectedOptions[0] ? selEst.selectedOptions[0].textContent : estado;
   const conIncid = estado === "terminado_incidencia" || (estado === "completado" && o.con_incidencia);
-  document.getElementById("d_head").style.setProperty("--est", COLOR_ESTADO[estado] || "#94a3b8");
+  document.getElementById("panel_detalle").style.setProperty("--est", COLOR_ESTADO[estado] || "#94a3b8");
   document.getElementById("d_estado_pill").innerHTML = o.cierre_motivo   // SQL 153: cerrada sin montar
-    ? '<span class="estado-pill" style="background:#e5e7eb;color:#374151;border:1px solid #9ca3af">🚫 Cerrada por anulación</span>'
-    : `<span class="estado-pill estado-${esc(conIncid ? "conincid" : estado)}">${conIncid ? "⚠ " : ""}${esc(nomEstado)}</span>`;
-  if (o.cierre_motivo) document.getElementById("d_head").style.setProperty("--est", "#6b7280");
+    ? '<span class="estado-pill">🚫 Cerrada por anulación</span>'
+    : `<span class="estado-pill${estado === "recepcionado_parcial" ? " claro" : ""}">${conIncid ? "⚠ " : ""}${esc(nomEstado)}</span>`;
+  if (o.cierre_motivo) document.getElementById("panel_detalle").style.setProperty("--est", "#6b7280");
   const badges = [];
   if (o.cierre_motivo) badges.push('<span class="ph-badge" style="background:#f3f4f6;color:#374151;border:1px solid #d1d5db" title="Cerrada sin montar el ' + (o.cierre_at ? new Date(o.cierre_at).toLocaleDateString("es-ES") : "") + '. Si se reabre (cambiando el estado), la marca se quita sola.">' +
-    ({ anulada: "Anulada", sustituida: "Sustituida por otra orden", antigua: "Antigua sin noticias", montada_otra: "Montada con otra orden", otro: "Cerrada" }[o.cierre_motivo] || "Cerrada") + " · ver observaciones</span>");
+    ({ anulada: "Anulada", sustituida: "Sustituida por otra orden", antigua: "Antigua sin noticias", montada_otra: "Montada con otra orden", otro: "Cerrada" }[o.cierre_motivo] || "Cerrada") + "</span>");
   if (o.con_incidencia && estado !== "incidencia" && !conIncid) badges.push('<span class="ph-badge" style="background:#fee2e2;color:#b91c1c">⚠ Con incidencia</span>');
   const enFacturas = facturasPed.length && pedidoActivo && pedidoActivo.anyo === o.anyo && pedidoActivo.orden === o.orden
     ? " · " + facturasPed.map(enlaceFactura).join(", ") : "";
@@ -888,11 +915,11 @@ function pintarResumenOrden(o) {
   const tienda = selT.value && selT.selectedOptions[0] ? selT.selectedOptions[0].textContent : "";
   const dir = [v("ch_domicilio_cli"), v("ch_localidad_cli")].filter(Boolean).join(", ");
   const tels = [v("ch_telefono_cli"), v("ch_telefono2_cli")].filter(Boolean);
-  const meta = [];
-  if (dir) meta.push(`📍 <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dir)}" target="_blank" rel="noopener">${esc(dir)}</a>`);
-  if (tels.length) meta.push("📞 " + tels.map(t => `<a href="tel:${esc(t.replace(/\s/g, ""))}">${esc(t)}</a>`).join(" · "));
-  meta.push(`🏬 ${tienda ? esc(tienda) : '<span style="color:#9ca3af">Sin tienda</span>'}`);
-  if (v("ch_num_pedido")) meta.push(`<span><b>Ref.</b> ${esc(v("ch_num_pedido"))}</span>`);
+  const meta = [], dato = (k, valor) => meta.push(`<div><div class="k">${k}</div><div class="v">${valor || '<span style="color:#64748b;font-weight:500">Sin poner</span>'}</div></div>`);
+  dato("📍 Dirección", dir && `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dir)}" target="_blank" rel="noopener">${esc(dir)}</a>`);
+  dato("📞 Teléfono", tels.map(t => `<a href="tel:${esc(t.replace(/\s/g, ""))}">${esc(t)}</a>`).join(" · "));
+  dato("🏬 Tienda", esc(tienda));
+  dato("🧾 Ref. del pedido", esc(v("ch_num_pedido")));
   document.getElementById("d_meta").innerHTML = meta.join("");
 
   // los cuatro pasos de la orden: pedido → mercancía → cita → montaje
@@ -902,7 +929,7 @@ function pintarResumenOrden(o) {
   const fPrevMont = v("ch_fecha_prev_montaje"), hora = v("ch_horamont");
   const fMont = v("ch_fecha_montaje");
   const equipo = [...document.querySelectorAll("#ch_montadores input:checked")].map(i => i.parentElement.textContent.trim()).join(" / ");
-  const paso = (t, clase, texto) => `<div class="ph-paso ${clase}"><div class="barra-p"></div><div class="t">${t}</div><div class="v ${texto ? "" : "nada"}">${texto || "—"}</div></div>`;
+  const paso = (t, clase, texto) => `<div class="ph-paso ${clase}"><div class="t">${clase === "hecho" ? "✔ " : clase === "parcial" ? "◐ " : ""}${t}</div><div class="v ${texto ? "" : "nada"}">${texto || "Pendiente"}</div></div>`;
   // cita de Planificar sin confirmar todavía (la orden aún no tiene fecha prevista)
   const cp = citaPendiente;
   const textoCitaPend = cp ? `<span style="color:#b45309">${cp.estado === "avisada" ? "📲 Avisado, sin confirmar" : "Propuesta, sin avisar"}</span><br>` +
@@ -912,8 +939,18 @@ function pintarResumenOrden(o) {
     paso("Pedido", "hecho", esc(fechaCorta(o.fecha_creacion))) +
     paso("Mercancía", recibidoTotal ? "hecho" : recibidoParcial ? "parcial" : "",
       recibidoTotal ? "Recibida" + (fRec ? " · " + esc(fechaCorta(fRec)) : "") : recibidoParcial ? "Parte recibida" : fPrevRec ? "Prevista " + esc(fechaCorta(fPrevRec)) : "") +
-    paso("Cita", fPrevMont || fMont ? "hecho" : cp ? "parcial" : "", fPrevMont ? esc(fechaCorta(fPrevMont)) + (hora ? " · " + esc(hora) : "") + (equipo ? "<br><span style='color:var(--muted)'>" + esc(equipo) + "</span>" : "") : textoCitaPend) +
+    paso("Cita", fPrevMont || fMont ? "hecho" : cp ? "parcial" : "", fPrevMont ? esc(fechaCorta(fPrevMont)) + (hora ? " · " + esc(hora) : "") + (equipo ? "<br><span style='color:#334155;font-size:13px'>👷 " + esc(equipo) + "</span>" : "") : textoCitaPend) +
     paso("Montaje", fMont ? "hecho" : "", fMont ? "Montada · " + esc(fechaCorta(fMont)) : "");
+  resumenDe = o; pasoMercanciaPendiente();
+}
+// orden agendada a la que le falta mercancía (por ejemplo, la que ha añadido la tienda): que el paso «Mercancía» no diga «Recibida»
+let resumenDe = null;
+function pasoMercanciaPendiente() {
+  const o = resumenDe, el = document.getElementById("d_pasos").children[1];
+  if (!o || !el || o.estado !== "agendado" || o.fecha_montaje || window._lineasDe !== o.anyo + "/" + o.orden) return;
+  const faltan = window._lineasOrden.filter(l => (l.tipolinea ?? 1) === 1 && !l.recibido_at && l.recibido !== "S").length;
+  if (faltan) { el.className = "ph-paso parcial"; el.innerHTML = '<div class="t">◐ Mercancía</div><div class="v">' + (faltan === 1 ? "Falta recibir 1 artículo" : "Falta recibir " + faltan + " artículos") + "</div>"; }
+  else if (el.classList.contains("parcial")) { el.className = "ph-paso hecho"; el.innerHTML = '<div class="t">✔ Mercancía</div><div class="v">Recibida</div>'; }
 }
 
 async function comprobarSesion() {
@@ -926,10 +963,6 @@ async function comprobarSesion() {
   staffUserId = staffRow.user_id;
   await llenarSelectEstado("filtro_estado", "");
   await llenarFiltroTiendas();
-  cargarAvisoServicios();
-  cargarAvisoCambiosTienda();
-  cargarAvisoE2448();
-  cargarAvisoReservas();
   await cargarPedidos();   // sin filtros no carga nada: avisa de que hay que buscar
   document.getElementById("anyo_desde").value = new Date().getFullYear();   // "Año desde" ya puesto; solo hay que pulsar Buscar
 
@@ -938,7 +971,7 @@ async function comprobarSesion() {
   const ordenParam = parseInt(params.get("orden"), 10);
   if (anyoParam && ordenParam) {
     const { data } = await client.from("ordenes").select("*").eq("anyo", anyoParam).eq("orden", ordenParam).maybeSingle();
-    if (data) abrirPanel(data);
+    if (data) { tabAlAbrir = params.get("tab") || ""; abrirPanel(data); }
   }
 }
 
@@ -1909,13 +1942,16 @@ async function abrirPanel(orden) {
   pedidoActivo = { anyo: o.anyo, orden: o.orden };
   facturasPed = [];
   pintarCambiosTiendaFicha(o.anyo, o.orden);   // recuadro rojo si una tienda la cambió estando agendada (SQL 147)
+  pintarAnulada(o);   // 🚫 quién la anuló, cuándo y por qué (SQL 201)
   pintarIncidenciaFicha(o);   // incidencia: qué ha pasado, aceptada por la tienda y registro de cambios (SQL 160)
   // la caja del albarán de salida de la orden anterior no debe quedarse abierta
+  document.getElementById("caja_partir").style.display = "none";
   const cajaAlb = document.getElementById("caja_albaran_salida"); if (cajaAlb) cajaAlb.style.display = "none";
   const listaAlb = document.getElementById("lista_albaran_salida"); if (listaAlb) listaAlb.innerHTML = "";
 
   document.getElementById("d_titulo").textContent = `ORDEN ${o.anyo}/${o.orden}`;
   cambiarTab("tab_cliente");
+  if (tabAlAbrir) { const b = [...document.querySelectorAll(".tab-btn")].find(x => x.dataset.tab === tabAlAbrir); tabAlAbrir = ""; if (b) { b.click(); seguirPestana = true; setTimeout(() => seguirPestana = false, 4000); } }
 
   // auditoría (quién creó / modificó): no hace falta esperarla para enseñar la ficha
   const auditoriaBox = document.getElementById("d_auditoria");
@@ -1976,7 +2012,7 @@ async function abrirPanel(orden) {
   document.getElementById("ch_servicios").textContent = "-";
   client.from("servicios_orden").select("id, concepto, cantidad, descripcion, creado_en, revisado").eq("anyo", o.anyo).eq("orden", o.orden).order("creado_en").then(({ data: sv }) => {
     if (sv && sv.length) document.getElementById("ch_servicios").innerHTML = sv.map(x => "<b>" + escMont(x.concepto === "Recogida" ? "Recogida: " + (x.descripcion || "Otros") : x.concepto === "Otros" || !x.concepto ? (x.descripcion || "Otros") : x.concepto) + "</b> × " + (x.cantidad ?? 1) + " <span class='muted'>(" + new Date(x.creado_en).toLocaleDateString("es-ES") + ")</span>").join("<br>");
-    if (sv && sv.some(x => !x.revisado)) client.from("servicios_orden").update({ revisado: true }).eq("anyo", o.anyo).eq("orden", o.orden).then(() => cargarAvisoServicios());
+    if (sv && sv.some(x => !x.revisado)) client.from("servicios_orden").update({ revisado: true }).eq("anyo", o.anyo).eq("orden", o.orden).then(() => refrescarAvisos());
   });
   document.getElementById("ch_tipo_cobro").value = o.tipo_cobro || "";
   pintarFacturasOrden(o);   // el nº de factura llega con cargarFacturasOrden()
@@ -1989,6 +2025,7 @@ async function abrirPanel(orden) {
   pintarResumenOrden(o);
   pintarAvisosTienda(o);
   document.getElementById("panel_detalle").style.display = "flex";
+  if (!seguirPestana) document.getElementById("panel_detalle").scrollTop = 0;
   document.getElementById("overlay").style.display = "block";
 
   // el resto se carga a la vez, por detrás
@@ -2008,6 +2045,7 @@ async function abrirPanel(orden) {
     cargarIncidencias(),
     cargarHistorial(o),
     cargarLlamadas(),
+    cargarNotasMont(),
     avisoChat(),
   ].map(p => p.catch(e => console.error("abrirPanel:", e))));
   if (miApertura === aperturaPanel) btnGrabar.disabled = false;
@@ -2050,6 +2088,83 @@ function cerrarPanel() {
   document.getElementById("panel_detalle").style.display = "none";
   document.getElementById("overlay").style.display = "none";
   pedidoActivo = null;
+}
+
+/* ---------- 🚫 Anular la orden (SQL 201) ----------
+   No borra nada: la orden queda cerrada en gris, con quién, cuándo y por qué, y se puede recuperar. Eliminar es otra cosa: borra del todo y la tienda no se entera. */
+async function abrirAnular() {
+  const c = document.getElementById("caja_anular"), { anyo, orden } = pedidoActivo;
+  const q = (t, s) => client.from(t).select(s).eq("anyo", anyo).eq("orden", orden);
+  const [{ data: o, error }, li, co, re, hi] = await Promise.all([
+    q("ordenes", "estado, fecha_montaje, cierre_motivo, fecha_prev_montaje, horamont, tienda_id, nombre_cli, anyo_ant, orden_ant").maybeSingle(),
+    q("linorden", "tipolinea, descripcion, cantidad, recibido, recibido_at, ubicacion, facturada, borrador_id"), q("cobros_orden", "importe"),
+    q("reservas_fecha", "estado").in("estado", ["solicitada", "reservada"]),
+    client.from("ordenes").select("anyo, orden, estado, tienda_id").eq("anyo_ant", anyo).eq("orden_ant", orden).is("cierre_motivo", null).is("fecha_montaje", null).neq("estado", "completado")]);
+  if (!pedidoActivo || pedidoActivo.anyo !== anyo || pedidoActivo.orden !== orden) return;
+  if (error || !o || li.error) { alert("No se pudo leer la orden: " + ((error || li.error || {}).message || "")); return; }
+  const no = o.cierre_motivo ? "Esta orden ya está anulada o cerrada." : o.fecha_montaje || ["completado", "terminado_incidencia"].includes(o.estado) ? "Esta orden ya está montada: no se puede anular."
+    : li.data.some(l => l.facturada || l.borrador_id) ? "Esta orden tiene importes facturados o en un borrador de factura. Quítalos antes (rectificativa o cancelar el borrador)."
+    : (re.data || []).length ? "Esta orden tiene una reserva de fecha en marcha, que puede tener coste. Anúlala antes, en el recuadro 📅 de esta misma pestaña." : "";
+  if (no) { alert(no); return; }
+  const rec = li.data.filter(l => l.tipolinea !== 4 && (l.recibido_at || l.recibido === "S")), cob = (co.data || []).reduce((s, x) => s + Number(x.importe || 0), 0), av = [];
+  if (rec.length) av.push("📦 <b>Hay mercancía recibida</b>: " + rec.map(l => (l.cantidad ?? 1) + " × " + escMont(l.descripcion || "") + (l.ubicacion ? " (" + escMont(l.ubicacion) + ")" : "")).join(", ") + ". Decide qué se hace con ella; no se mueve sola.");
+  if (o.fecha_prev_montaje) av.push("📅 <b>Tiene cita el " + new Date(o.fecha_prev_montaje).toLocaleDateString("es-ES") + (o.horamont ? " · " + escMont(o.horamont) : "") + "</b>: se quitará. Al cliente no se le avisa solo.");
+  if (cob > 0) av.push("💶 <b>Hay " + eurE(cob) + " cobrados</b>: no se devuelven solos.");
+  const mias = (hi.data || []).filter(h => h.tienda_id === o.tienda_id);
+  if (mias.length) av.push("🔗 <b>Hay otra orden abierta que viene de esta</b>: " + mias.map(h => h.anyo + "/" + h.orden).join(", ") + ". Si el pedido entero está anulado, anúlala también.");
+  c.innerHTML = (av.length ? '<div style="background:#fef3c7;border-radius:8px;padding:10px 12px;margin-bottom:10px">' + av.map(x => "<div style='margin:3px 0'>" + x + "</div>").join("") + "</div>" : "") +
+    `<div style="display:flex;gap:12px;flex-wrap:wrap">
+      <label style="flex:1 1 220px"><b>Motivo *</b><br><select id="an_causa" style="width:100%"><option value="">Elige…</option>${["El cliente ha anulado la compra", "La tienda lo anula", "Orden duplicada", "El fabricante no lo sirve", "El cliente lo recoge o lo monta por su cuenta", "Otro motivo"].map(x => "<option>" + x + "</option>").join("")}</select></label>
+      <label style="flex:1 1 220px"><b>¿Quién ha pedido anularla? *</b><br><input id="an_pide" type="text" maxlength="120" placeholder="Por ejemplo: Marta, de la tienda" style="width:100%"></label></div>
+    <label style="display:block;margin-top:10px"><b>Explicación</b><br><textarea id="an_det" rows="2" maxlength="1500" style="width:100%" placeholder="Lo que convenga recordar"></textarea></label>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="an_avisar" checked style="width:auto;margin-top:3px"><span><b>Decírselo a la tienda</b>: le llega un mensaje con el motivo y sigue viendo el pedido, en gris.<br><span class="meta">Sin marcar, la tienda no recibe nada y deja de ver el pedido. En la oficina queda el registro igual.</span></span></label>
+    <div id="an_error" role="alert" style="color:#b91c1c;font-weight:700;margin-top:6px"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button id="an_ok" style="background:#475569" onclick="anularOrden()">🚫 Anular la orden</button><button class="secondary" onclick="document.getElementById('caja_anular').style.display='none'">Cancelar</button></div>`;
+  c.style.display = "block"; c.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+async function anularOrden() {
+  const v = i => document.getElementById(i).value.trim(), falla = t => { document.getElementById("an_error").textContent = t ? "⚠ " + t : ""; };
+  const { anyo, orden } = pedidoActivo, causa = v("an_causa"), pide = v("an_pide"), det = v("an_det"), avisar = document.getElementById("an_avisar").checked;
+  if (!causa) return falla("Elige el motivo.");
+  if (!pide) return falla("Escribe quién ha pedido anularla.");
+  if (causa === "Otro motivo" && !det) return falla("Explica el motivo.");
+  if (!confirm("¿Anular la orden " + anyo + "/" + orden + "?\n\n" + (avisar ? "La tienda recibirá un mensaje con el motivo." : "La tienda NO recibirá nada y dejará de ver el pedido.") + "\n\nSe puede recuperar después.")) return;
+  falla(""); const b = document.getElementById("an_ok"); b.disabled = true;
+  const { error } = await client.rpc("anular_orden", { p_anyo: anyo, p_orden: orden, p_causa: causa, p_pedido_por: pide, p_detalle: det || null, p_avisar: avisar });
+  b.disabled = false;
+  if (error) return falla("No se ha podido anular: " + error.message);
+  refrescarAvisos(); cargarPedidos(); await irAOrden(anyo, orden);
+  document.getElementById("panel_detalle").scrollTop = 0;
+}
+async function recuperarOrden() {
+  const { anyo, orden } = pedidoActivo;
+  const t = prompt("La orden " + anyo + "/" + orden + " vuelve a estar en marcha. La cita y los montadores no vuelven: hay que agendarla otra vez.\n\n¿Por qué se recupera? (opcional)", "");
+  if (t === null) return;
+  const { error } = await client.rpc("recuperar_orden", { p_anyo: anyo, p_orden: orden, p_motivo: t.trim() || null });
+  if (error) { alert("No se ha podido recuperar: " + error.message); return; }
+  refrescarAvisos(); cargarPedidos(); await irAOrden(anyo, orden);
+}
+// recuadro gris de la ficha: quién la anuló, cuándo y por qué (y las veces que se anuló y se recuperó)
+async function pintarAnulada(o) {
+  const box = document.getElementById("d_anulada");
+  box.style.display = "none"; document.getElementById("caja_anular").style.display = "none";
+  document.getElementById("tarjeta_anular").style.display = o.cierre_motivo || o.fecha_montaje || ["completado", "terminado_incidencia"].includes(o.estado) ? "none" : "block";
+  const { data } = await client.from("ordenes_cierres").select("*").eq("anyo", o.anyo).eq("orden", o.orden).order("id", { ascending: false });
+  if (!pedidoActivo || pedidoActivo.anyo !== o.anyo || pedidoActivo.orden !== o.orden) return;
+  const l = data || [], c = o.cierre_motivo ? l.find(x => !x.deshecho_at) : null, fh = d => d ? new Date(d).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const viejas = l.filter(x => x.deshecho_at);
+  if (!o.cierre_motivo && !viejas.length) return;
+  const MOT = { anulada: "Anulada", sustituida: "Sustituida por otra orden", antigua: "Antigua sin noticias", montada_otra: "Montada con otra orden", otro: "Cerrada" };
+  const dato = (k, v) => v ? '<div style="margin-top:4px"><b>' + k + ':</b> ' + escMont(v) + '</div>' : "";
+  const a = (c && c.antes) || {};
+  box.innerHTML = (o.cierre_motivo ? '<div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><b style="font-size:16px;text-transform:uppercase">🚫 ' + (c && c.causa ? "Orden anulada" : MOT[o.cierre_motivo] || "Cerrada") +
+      '</b><button class="secondary" onclick="recuperarOrden()">↩ Recuperar la orden</button></div>' +
+      dato("Motivo", c && (c.causa || c.detalle)) + (c && c.causa ? dato("La pidió", c.pedido_por) + dato("Explicación", c.detalle) : "") +
+      dato("Anulada por", [c && c.cerrada_quien, fh((c && c.cerrada_at) || o.cierre_at)].filter(Boolean).join(" · ")) +
+      dato("Tenía cita", a.fecha_prev_montaje ? new Date(a.fecha_prev_montaje).toLocaleDateString("es-ES") + (a.horamont ? " · " + a.horamont : "") + (a.montadores ? " · " + a.montadores : "") : "") +
+      '<div class="meta" style="margin-top:6px">' + (o.cierre_tienda ? "La tienda lo sabe y ve el pedido en gris." : "La tienda no ve este pedido.") + '</div>' : "") +
+    viejas.map(x => '<div class="meta" style="margin-top:6px">↩ Estuvo ' + (x.causa ? "anulada" : "cerrada") + ' desde el ' + fh(x.cerrada_at) + (x.cerrada_quien ? " (" + escMont(x.cerrada_quien) + ")" : "") + (x.causa ? ": " + escMont(x.causa) : "") + '. Recuperada el ' + fh(x.deshecho_at) + (x.deshecho_quien ? " por " + escMont(x.deshecho_quien) : "") + '.</div>').join("");
+  box.style.display = "block";
 }
 
 async function eliminarOrdenActiva() {
@@ -2141,7 +2256,7 @@ async function guardarCabecera() {
     pintarResumenOrden(ordNueva);
   }
   cargarPedidos();
-  cargarAvisoCambiosTienda();   // si se ha cambiado la tienda, la base de datos deja un aviso (SQL 194)
+  refrescarAvisos();   // si se ha cambiado la tienda, la base de datos deja un aviso (SQL 194)
   pintarCambiosTiendaFicha(pedidoActivo.anyo, pedidoActivo.orden);
   alert("Cambios grabados.");
 }
@@ -2149,98 +2264,49 @@ async function guardarCabecera() {
 // --- equipo de montadores de la orden (varias personas, con casillas) ---
 let montadoresAsignadosOriginal = [];
 
-/* Aviso encima de los filtros: órdenes donde el montador ha apuntado servicios adicionales que la oficina aún no ha visto.
-   Se quita solo al abrir la orden (o con «Marcar visto»). */
-async function cargarAvisoServicios(){
-  const box = document.getElementById("aviso_servicios");
-  const { data, error } = await client.from("servicios_orden").select("anyo, orden, concepto, cantidad, descripcion").eq("revisado", false).order("creado_en");
-  if (error || !data || !data.length) { box.style.display = "none"; return; }
-  const por = {}; data.forEach(x => (por[x.anyo + "/" + x.orden] ||= []).push(x));
-  const claves = Object.keys(por);
-  // equipo que hizo el montaje (Arturo, 18-12-2026)
-  const equipo = await equiposDeOrdenes(claves.map(k => k.split("/").map(Number)));
-  document.getElementById("aviso_servicios_t").textContent = "🔧 Órdenes con servicios adicionales (" + claves.length + ")";
-  document.getElementById("aviso_servicios_l").innerHTML = claves.map(k => {
-    const [a, n] = k.split("/");
-    return '<div style="padding:3px 0"><a href="pedidos.html?anyo=' + a + '&orden=' + n + '"><b>' + k + '</b></a> — ' +
-      por[k].map(x => escMont((x.concepto === "Recogida" ? "Recogida: " + (x.descripcion || "Otros") : x.concepto === "Otros" || !x.concepto ? (x.descripcion || "Otros") : x.concepto) + " × " + (x.cantidad ?? 1))).join(", ") +
-      (equipo[k] ? ' <span style="color:#475569">· 👷 ' + escMont(equipo[k]) + '</span>' : ' <span style="color:#94a3b8">· sin equipo</span>') +
-      ' <button class="secondary" style="padding:2px 8px;font-size:12px" onclick="marcarServiciosVistos(' + a + ',' + n + ')">Marcar visto</button></div>';
-  }).join("");
-  box.style.display = "block";
-}
-/* Equipo de cada orden: {"aaaa/n": "Equipo 1 (Luis / Pepe)"} o solo los nombres si no coincide con un equipo (ordenes_montadores + equipos_montaje) */
-async function equiposDeOrdenes(pares){
-  const out = {}; if (!pares.length) return out;
-  const anyos = [...new Set(pares.map(p => p[0]))], nums = [...new Set(pares.map(p => p[1]))];
-  const [om, mo, eq] = await Promise.all([
-    client.from("ordenes_montadores").select("anyo, orden, montador_id").in("anyo", anyos).in("orden", nums),
-    client.from("montadores").select("id, nombre"),
-    client.from("equipos_montaje").select("nombre, montadores")]);
-  const nom = {}; (mo.data || []).forEach(m => nom[m.id] = m.nombre);
-  const por = {}; (om.data || []).forEach(r => (por[r.anyo + "/" + r.orden] ||= []).push(r.montador_id));
-  Object.entries(por).forEach(([k, ids]) => {
-    const s = [...ids].sort().join(",");
-    const e = (eq.data || []).find(x => [...(x.montadores || [])].sort().join(",") === s);
-    const gente = ids.map(i => nom[i] || "?").join(" / ");
-    out[k] = e ? e.nombre + " (" + gente + ")" : gente;
-  });
-  return out;
-}
-async function marcarServiciosVistos(anyo, orden){
-  await client.from("servicios_orden").update({ revisado: true }).eq("anyo", anyo).eq("orden", orden);
-  cargarAvisoServicios();
-}
-
 /* Aviso en rojo: una TIENDA ha cambiado datos o añadido mercancía en una orden que ya estaba agendada (SQL 147,
    completar_orden_con_pedido). No se quita al abrir la orden: hay que revisar la cita y pulsar «Marcar visto». */
-const fechaHoraAviso = s => s ? new Date(s).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const citaAviso = x => x.fecha_prev_montaje ? new Date(x.fecha_prev_montaje).toLocaleDateString("es-ES", { day: "numeric", month: "short" }) + (x.horamont ? " " + x.horamont : "") : "";
-const textoAviso = x => '<div style="white-space:pre-line;margin:2px 0 0 10px">' + escMont(x.detalle) + "</div>" +
-  '<div style="font-size:12px;color:#991b1b;margin-left:10px">' + escMont((x.quien ? x.quien + " · " : "") + fechaHoraAviso(x.creado_at) + (citaAviso(x) ? " · cita que tenía: " + citaAviso(x) : "")) + "</div>";
-async function cargarAvisoCambiosTienda(){
-  const box = document.getElementById("aviso_cambios_tienda");
-  const { data, error } = await client.from("avisos_cambios_tienda").select("id, anyo, orden, detalle, quien, creado_at, fecha_prev_montaje, horamont").eq("visto", false).order("creado_at");
-  if (error || !data || !data.length) { box.style.display = "none"; return; }   // sin el SQL 147, la tabla no existe: no sale nada
-  const por = {}; data.forEach(x => (por[x.anyo + "/" + x.orden] ||= []).push(x));
-  const claves = Object.keys(por);
-  document.getElementById("aviso_cambios_tienda_t").textContent = "⚠ Avisos en " + (claves.length === 1 ? "una orden" : claves.length + " órdenes") + " (cambios de la tienda en citas, incidencias o importes, o tienda cambiada): revísalos";
-  document.getElementById("aviso_cambios_tienda_l").innerHTML = claves.map(k => {
-    const [a, n] = k.split("/");
-    return '<div style="padding:5px 0;border-top:1px solid #fecaca"><a href="pedidos.html?anyo=' + a + '&orden=' + n + '" style="color:#991b1b"><b>' + k + "</b></a>" +
-      ' <button class="secondary" style="padding:2px 8px;font-size:12px;margin-left:6px" onclick="marcarCambiosTiendaVistos(' + a + "," + n + ')">✔ Marcar visto</button>' +
-      por[k].map(textoAviso).join("") + "</div>";
-  }).join("");
-  box.style.display = "block";
-}
 // recuadro rojo dentro de la ficha de la orden
 async function pintarCambiosTiendaFicha(anyo, orden){
   const box = document.getElementById("d_cambios_tienda");
   box.style.display = "none";
-  const { data, error } = await client.from("avisos_cambios_tienda").select("id, detalle, quien, creado_at, fecha_prev_montaje, horamont").eq("anyo", anyo).eq("orden", orden).eq("visto", false).order("creado_at");
+  const { data, error } = await client.from("avisos_cambios_tienda").select("id, detalle, quien, creado_at, fecha_prev_montaje, horamont, visto").eq("anyo", anyo).eq("orden", orden).order("creado_at");
   if (error || !data || !data.length || !pedidoActivo || pedidoActivo.anyo !== anyo || pedidoActivo.orden !== orden) return;
-  box.innerHTML = '<b style="font-size:14px;color:#991b1b">' + (data.every(x => /^Tienda cambiada/.test(x.detalle)) ? "🏬 Se ha cambiado la tienda de esta orden: comprueba que es la correcta (pedido, albaranes y cliente)." : data.every(x => /^Incidencia/.test(x.detalle)) ? "⚠ La tienda ha abierto, aceptado o cambiado esta incidencia." : "⚠ La tienda ha cambiado esta orden cuando ya estaba agendada: revisa la cita.") + '</b>' + data.map(textoAviso).join("") +
-    '<div style="margin-top:6px"><button class="secondary" style="padding:3px 10px;font-size:12px" onclick="marcarCambiosTiendaVistos(' + anyo + "," + orden + ')">✔ Marcar visto</button></div>';
+  const todos = data, nuevos = todos.filter(x => !x.visto), vistos = todos.filter(x => x.visto).reverse();
+  // un recuadro por aviso, con su color y su título (leerAviso y recuadroAviso: avisos_oficina.js); el botón, para todos, va en el último
+  const boton = '<button onclick="marcarCambiosTiendaVistos(' + anyo + "," + orden + ')">✔ Marcar visto' + (nuevos.length > 1 ? " (los " + nuevos.length + ")" : "") + "</button>";
+  const caja = (x, b) => recuadroAviso(leerAviso(x.detalle, "cambio"), { fecha: x.creado_at, quien: x.quien,
+    extra: citaAviso(x) ? "<span>📅 " + (x.visto ? "Cita que tenía" : "Revisa la cita que tenía") + ": <b>" + escMont(citaAviso(x)) + "</b></span>" : "", botones: b });
+  // lo ya visto no se pierde: queda plegado debajo, del más nuevo al más antiguo
+  box.innerHTML = nuevos.map((x, i) => caja(x, i === nuevos.length - 1 ? boton : "")).join("") +
+    (vistos.length ? '<details class="avz-h"><summary>🏬 Cambios anteriores en esta orden (' + vistos.length + ') · ver</summary>' + vistos.map(x => caja(x, "")).join("") + "</details>" : "");
   box.style.display = "block";
 }
 // --- incidencia (SQL 160): «qué ha pasado» (lo ve la tienda), si la tienda la aceptó y el registro de cambios ---
 async function pintarIncidenciaFicha(o){
   const box = document.getElementById("d_incid_tienda");
   box.style.display = "none";
-  if (!o.orden_ant) return;
+  if (!o.orden_ant || o.partida) return;   // partir una orden es una modificación, no una incidencia (Arturo, 20-12-2026)
   const [io, ca] = await Promise.all([
     client.from("incidencias_orden").select("que_paso, reponer, abierta_por_tienda, creado_quien, aceptada_at, aceptada_quien").eq("anyo", o.anyo).eq("orden", o.orden).maybeSingle(),
     client.from("incidencias_orden_cambios").select("accion, de_tienda, quien, cuando, antes").eq("anyo", o.anyo).eq("orden", o.orden).order("cuando")
   ]);
   if (io.error || !pedidoActivo || pedidoActivo.anyo !== o.anyo || pedidoActivo.orden !== o.orden) return;   // sin el SQL 160: no sale
+  // estar enlazada con otra orden no basta: tiene que estar marcada como incidencia o tener su registro (igual que en orden_tienda.html)
+  const montada = !!o.fecha_montaje || ["completado", "terminado_incidencia"].includes(o.estado);
+  if (!io.data && o.estado !== "incidencia" && !(o.con_incidencia && !montada)) return;
   const i = io.data || {}, fh = d => new Date(d).toLocaleString("es-ES", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" });
   const ACC = { creada:"Creada", aceptada:"Aceptada", modificada:"Modificada" };
+  const etq = (c, t) => '<span style="background:' + c + ';color:#fff;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:800;text-transform:uppercase;white-space:nowrap">' + t + '</span>';
+  // añadir solo artículos no quita la aceptación (SQL 160): se dice, para que no parezca que está todo conforme
+  const despues = i.aceptada_at && (ca.data || []).some(c => c.accion === "modificada" && c.de_tienda && new Date(c.cuando) > new Date(i.aceptada_at));
   // plegado en una línea (Arturo, 07-12-2026: ocupaba demasiado); se despliega para ver o cambiar el texto y el registro
   const n = o.anyo + "/" + o.orden, resumen = String(i.que_paso || "").replace(/\s+/g, " ").trim();
   box.innerHTML = '<details' + (incidFichaAbierta.has(n) ? " open" : "") + ' ontoggle="this.open ? incidFichaAbierta.add(\'' + n + '\') : incidFichaAbierta.delete(\'' + n + '\')">' +
-    '<summary style="cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;list-style:none"><b style="white-space:nowrap">⚠ Incidencia de la ' + o.anyo_ant + '/' + o.orden_ant + '</b>' +
-    '<span style="flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9a3412">' + escMont(resumen || "Sin texto") + '</span>' +
-    (i.aceptada_at ? '<span style="color:#15803d;font-weight:600;white-space:nowrap">✔ Aceptada por la tienda</span>' : '<span style="white-space:nowrap">⏳ La tienda no la ha aceptado</span>') +
+    '<summary style="cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;list-style:none"><b style="white-space:nowrap;text-transform:uppercase;letter-spacing:.03em;color:#c2410c">⚠ Incidencia del pedido ' + o.anyo_ant + '/' + o.orden_ant + '</b>' +
+    '<span style="flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">' + escMont(resumen || "Sin texto") + '</span>' +
+    (despues ? etq('#c2410c', '✎ Cambiada por la tienda') : i.aceptada_at ? etq('#15803d', '✔ Aceptada por la tienda') : etq('#475569', '⏳ Sin aceptar por la tienda')) +
     '<span style="white-space:nowrap;color:#c2410c;font-size:12px">▸ ver y cambiar</span></summary>' +
     (i.abierta_por_tienda ? '<div style="font-size:12px;margin-top:4px">Abierta por la tienda (' + escMont(i.creado_quien || "") + ')</div>' : "") +
     (i.reponer === true ? '<div style="font-size:12px">Hay que reponer algo</div>' : i.reponer === false ? '<div style="font-size:12px">Hay que ir a arreglarlo</div>' : "") +
@@ -2257,14 +2323,14 @@ async function guardarIncidenciaFicha(anyo, orden){
   const t = document.getElementById("incid_que_paso").value.trim();
   const { error } = await client.rpc("guardar_incidencia_oficina", { p_anyo: anyo, p_orden: orden, p_que_paso: t });
   if (error) { alert("No se pudo guardar: " + error.message); return; }
-  const { data: o } = await client.from("ordenes").select("anyo, orden, anyo_ant, orden_ant").eq("anyo", anyo).eq("orden", orden).maybeSingle();
+  const { data: o } = await client.from("ordenes").select("anyo, orden, anyo_ant, orden_ant, partida, estado, con_incidencia, fecha_montaje").eq("anyo", anyo).eq("orden", orden).maybeSingle();
   if (o) pintarIncidenciaFicha(o);
 }
 async function marcarCambiosTiendaVistos(anyo, orden){
   const { data: { user } } = await client.auth.getUser();
   const { error } = await client.from("avisos_cambios_tienda").update({ visto: true, visto_at: new Date().toISOString(), visto_por: user ? user.id : null }).eq("anyo", anyo).eq("orden", orden).eq("visto", false);
   if (error) { alert("No se pudo marcar: " + error.message); return; }
-  cargarAvisoCambiosTienda();
+  refrescarAvisos();
   if (pedidoActivo && pedidoActivo.anyo === anyo && pedidoActivo.orden === orden) pintarCambiosTiendaFicha(anyo, orden);
 }
 /* ---------- 🚚 Entrega 24h–48h (SQL 136) ----------
@@ -2408,9 +2474,9 @@ function pintarE2448(formulario) {
   const paso = (ok, t) => '<div style="padding:2px 0;' + (ok ? "" : "color:var(--muted)") + '">' + (ok ? "✅ " : "⬜ ") + t + '</div>';
   h += paso(true, (e.tipo_precio === "recargo" ? "Condición puesta" : "Precio puesto") + " el " + fhE(e.propuesta_at));
   if (e.solicitada_at) h = '<div class="meta" style="margin-bottom:4px">🙋 La pidió la tienda' + (e.solicitada_quien ? " (" + escMont(e.solicitada_quien) + ")" : "") + ' el ' + fhE(e.solicitada_at) + (e.solicitada_nota ? ": «" + escMont(e.solicitada_nota) + "»" : "") + '</div>' + h;
-  const enPantalla = !!e.solicitada_at && !!e.respondida_at;   // respuesta a su solicitud: la tienda lo ve en su pantalla y en la campana
+  const enPantalla = !!e.solicitada_at && !!e.respondida_at;   // respuesta a su solicitud: la tienda lo ve en su pantalla y en sus avisos
   h += paso(!!e.enviada_at || enPantalla || !!e.aceptada_at, e.enviada_at ? "Precio enviado a la tienda por " + (e.enviada_canal === "email" ? "correo" : "WhatsApp") + (e.enviada_a ? " (" + escMont(e.enviada_a) + ")" : "") + " el " + fhE(e.enviada_at)
-    : enPantalla ? (e.tipo_precio === "recargo" ? "Condición" : "Precio") + " comunicada a la tienda en su pantalla (aviso en su campana 🔔) el " + fhE(e.respondida_at) + (e.respuesta_oficina ? ": «" + escMont(e.respuesta_oficina) + "»" : "") : "Enviar el precio a la tienda (WhatsApp o correo)");
+    : enPantalla ? (e.tipo_precio === "recargo" ? "Condición" : "Precio") + " comunicada a la tienda en su pantalla (le sale en sus avisos 🚚) el " + fhE(e.respondida_at) + (e.respuesta_oficina ? ": «" + escMont(e.respuesta_oficina) + "»" : "") : "Enviar el precio a la tienda (WhatsApp o correo)");
   if (e.estado === "propuesta" && (e.enviada_at || enPantalla))
     h += '<div class="e2448-pend">⏳ <b>Pendiente de respuesta de la tienda</b> desde hace ' + haceE(e.enviada_at || e.respondida_at) + '. ' + (enPantalla ? "Puede aceptarlo ella misma desde su pantalla; si te contesta por otro lado, apúntalo abajo." : "Cuando conteste, apúntalo abajo: «✅ La tienda acepta el precio» o «✗ No lo acepta».") + '</div>';
   else if (e.estado === "propuesta")
@@ -2517,7 +2583,7 @@ async function responderSolicitudE2448(si) {
   }
   const { data, error } = await client.rpc("responder_solicitud_24_48", p);
   if (error) { alert("No se ha podido responder: " + error.message); return; }
-  e2448 = data; pintarE2448(); etqE2448(); cargarLlamadas(); cargarAvisoE2448();
+  e2448 = data; pintarE2448(); etqE2448(); cargarLlamadas(); refrescarAvisos();
   if (data && data.estado === "confirmada") { cargarLineas(); cargarReserva(pedidoActivo, aperturaPanel); }   // SQL 176: ya lleva la línea del recargo; 178: ya no se puede reservar fecha
 }
 function haceE(v) {
@@ -2605,7 +2671,7 @@ async function enviarE2448() {
   } else e2448 = { ...e2448, enviada_at: ahora, enviada_canal: por, enviada_a: a };   // sin el SQL 162: solo en pantalla (y en Llamadas)
   await client.from("llamadas_orden").insert({ anyo: o.anyo, orden: o.orden, canal: por, creado_por: staffUserId,
     notas: "📤 Entrega 24h-48h: " + (e2448.tipo_precio === "recargo" ? "condición (montaje +" + pctTxt(e2448.porcentaje) + " % y " + eurE(e2448.minimo) + " de urgencia; recargo ahora " + eurE(e2448.importe) + ")" : "precio de " + eurE(e2448.importe)) + " enviada a la tienda (" + a + "). Pendiente de su respuesta." });
-  cerrarEnvioE2448(); pintarE2448(); cargarLlamadas(); cargarAvisoE2448();
+  cerrarEnvioE2448(); pintarE2448(); cargarLlamadas(); refrescarAvisos();
 }
 function recalcE2448(separar) {
   const pct = pctE2448(true), min = minE2448(true), base = separar ? 0 : serviciosE2448();
@@ -2649,7 +2715,7 @@ async function guardarPropuestaE2448() {
   if (e2448 && e2448.solicitada_at) Object.assign(fila, { respondida_at: new Date().toISOString(), respondida_por: staffUserId });
   const { data, error } = await client.from("entregas_24_48").upsert(fila).select().single();
   if (error) { alert("No se ha podido guardar: " + error.message); return; }
-  e2448 = data; pintarE2448(); cargarAvisoE2448();
+  e2448 = data; pintarE2448(); refrescarAvisos();
 }
 // ✂ Separar: las líneas marcadas pasan a una orden nueva (mismo cliente) que nace con la propuesta de entrega 24h–48h
 async function separarE2448() {
@@ -2666,7 +2732,7 @@ async function separarE2448() {
     p_importe: null, p_mercancia: document.getElementById("e2448_merc").value || null, p_notas: document.getElementById("e2448_notas").value.trim() || null });
   if (error) { alert("No se ha podido separar: " + error.message); return; }
   const nueva = Array.isArray(data) ? data[0] : data;
-  cargarAvisoE2448();
+  refrescarAvisos();
   alert("✅ Creada la orden " + nueva.anyo + "/" + nueva.orden + " con las líneas separadas y la propuesta de entrega 24h–48h.\n\nAhora se abre. Acuérdate de repartir el importe del montaje entre las dos órdenes (pestaña Líneas).");
   irAOrden(nueva.anyo, nueva.orden);
 }
@@ -2677,7 +2743,7 @@ async function aceptarE2448() {
   if (error) { alert("No se ha podido guardar: " + error.message); return; }
   await client.from("llamadas_orden").insert({ anyo: pedidoActivo.anyo, orden: pedidoActivo.orden, canal, creado_por: staffUserId,
     notas: "🚚 Entrega 24h-48h: la tienda" + (quien ? " (" + quien + ")" : "") + " acepta " + (data.tipo_precio === "recargo" ? "el montaje +" + pctTxt(data.porcentaje) + " % y " + eurE(data.minimo) + " de urgencia (recargo ahora " + eurE(data.importe) + ")" : "el precio de " + eurE(data.importe)) + "." });
-  e2448 = data; pintarE2448(); cargarLlamadas(); cargarAvisoE2448();
+  e2448 = data; pintarE2448(); cargarLlamadas(); refrescarAvisos();
 }
 async function confirmarE2448() {
   if (e2448.tipo_precio === "recargo" && !(serviciosE2448() > 0)) { alert("Esta orden no tiene importe de venta: pon primero el importe en las líneas de importes antes de confirmar la entrega urgente."); return; }
@@ -2687,14 +2753,14 @@ async function confirmarE2448() {
     : "Se añade a la orden la línea «SERVICIO ENTREGA 24-48H» de " + eurE(e2448.importe) + "."))) return;
   const { data, error } = await client.rpc("confirmar_entrega_24_48", { p_anyo: pedidoActivo.anyo, p_orden: pedidoActivo.orden });
   if (error) { alert("No se ha podido confirmar: " + error.message); return; }
-  e2448 = data; pintarE2448(); cargarLineas(); cargarLlamadas(); cargarAvisoE2448(); cargarReserva(pedidoActivo, aperturaPanel);
+  e2448 = data; pintarE2448(); cargarLineas(); cargarLlamadas(); refrescarAvisos(); cargarReserva(pedidoActivo, aperturaPanel);
 }
 async function cancelarE2448(rechazada) {
   const motivo = prompt(rechazada ? "La tienda no acepta la condición. ¿Algún comentario? (opcional)" : "¿Anular la entrega 24h–48h?" + (e2448.estado === "confirmada" ? (e2448.tipo_precio === "recargo" ? " Se quitará el recargo de la orden." : " Se quitará la línea «SERVICIO ENTREGA 24-48H» de la orden.") : "") + "\nMotivo (opcional):", "");
   if (motivo === null) return;
   const { data, error } = await client.rpc("cancelar_entrega_24_48", { p_anyo: pedidoActivo.anyo, p_orden: pedidoActivo.orden, p_motivo: motivo, p_rechazada: !!rechazada });
   if (error) { alert("No se ha podido anular: " + error.message); return; }
-  e2448 = data; pintarE2448(); cargarLineas(); cargarLlamadas(); cargarAvisoE2448(); cargarReserva(pedidoActivo, aperturaPanel);
+  e2448 = data; pintarE2448(); cargarLineas(); cargarLlamadas(); refrescarAvisos(); cargarReserva(pedidoActivo, aperturaPanel);
 }
 /* ✖ No se pudo hacer (SQL 179, Arturo 09-12-2026): si fue por la mercancía o por otra causa ajena a ALMMA se cobran SOLO 120 € (X05 de la tarifa)
    en lugar del recargo; si fue culpa de ALMMA, nada. La orden sigue para montarla en el plazo normal. */
@@ -2716,45 +2782,7 @@ async function guardarNoRealizadaE2448() {
   const { data, error } = await client.rpc("entrega_24_48_no_realizada", { p_anyo: pedidoActivo.anyo, p_orden: pedidoActivo.orden, p_causa: c,
     p_motivo: document.getElementById("e2448_noreal_mot").value.trim() || null });
   if (error) { alert("No se ha podido guardar: " + error.message); return; }
-  e2448 = data; pintarE2448(); cargarLineas(); cargarLlamadas(); cargarAvisoE2448(); cargarReserva(pedidoActivo, aperturaPanel);
-}
-/* Aviso encima de los filtros: entregas 24h–48h en marcha (solicitudes de las tiendas, propuestas sin respuesta, aceptadas sin confirmar y confirmadas sin montar). */
-async function cargarAvisoE2448() {
-  const box = document.getElementById("aviso_e2448");
-  const sel = "anyo, orden, estado, importe, propuesta_at, limite_desde, limite_hasta, ordenes(nombre_cli, fecha_montaje, tiendas(nombre))";
-  const pide = (s, est) => client.from("entregas_24_48").select(s).in("estado", est).order("limite_hasta", { nullsFirst: false });
-  const VIVOS = ["propuesta", "aceptada", "confirmada"];
-  // con el SQL 163 también las solicitudes de las tiendas; con el 162, si se envió el precio; si no, lo de siempre
-  let { data, error } = await pide(sel + ", enviada_at, enviada_canal, solicitada_at, solicitada_quien, respondida_at", ["solicitada", ...VIVOS]);
-  if (error) ({ data, error } = await pide(sel + (await comprobarEnvioE2448() ? ", enviada_at, enviada_canal" : ""), VIVOS));
-  if (error) ({ data, error } = await pide(sel, VIVOS));
-  const vivas = (data || []).filter(e => !(e.estado === "confirmada" && e.ordenes?.fecha_montaje))
-    .sort((a, b) => (b.estado === "solicitada") - (a.estado === "solicitada"));
-  if (error || !vivas.length) { box.style.display = "none"; return; }
-  await cargarFestivos2448();
-  const conf = vivas.filter(e => e.estado === "confirmada");
-  const pasadas = conf.filter(e => new Date(e.limite_hasta) < Date.now()).length;
-  const comunicada = e => e.enviada_at || (e.solicitada_at && e.respondida_at);
-  const solicitudes = vivas.filter(e => e.estado === "solicitada").length;
-  const esperando = vivas.filter(e => e.estado === "propuesta" && comunicada(e)).length, sinEnviar = vivas.filter(e => e.estado === "propuesta" && !comunicada(e)).length;
-  document.getElementById("aviso_e2448_t").textContent = "🚚 Entregas 24h–48h en marcha (" + vivas.length + ")" +
-    (solicitudes ? " · 🙋 " + solicitudes + " solicitud" + (solicitudes > 1 ? "es" : "") + " de tienda sin responder" : "") +
-    (esperando ? " · ⏳ " + esperando + " pendiente" + (esperando > 1 ? "s" : "") + " de respuesta de la tienda" : "") +
-    (sinEnviar ? " · 📤 " + sinEnviar + " sin enviar" : "") + (pasadas ? " · ⛔ " + pasadas + " fuera de plazo" : "");
-  box.classList.toggle("con-espera", !!esperando && !solicitudes);
-  box.classList.toggle("con-solicitud", !!solicitudes);
-  if (solicitudes && !box.dataset.abiertoSolo) { box.open = true; box.dataset.abiertoSolo = "1"; }   // la primera vez se abre solo
-  const est = { propuesta: "Precio puesto, falta enviárselo a la tienda", aceptada: "Aceptada por la tienda, falta confirmársela" };
-  const estDe = e => e.estado === "solicitada" ? '<b style="color:#6d28d9">🙋 La tienda la solicita' + (e.solicitada_quien ? " (" + escMont(e.solicitada_quien) + ")" : "") + ' hace ' + haceE(e.solicitada_at) + ': responde sí o no</b>'
-    : e.estado === "propuesta" && comunicada(e) ? '<b style="color:#b45309">⏳ Pendiente de respuesta de la tienda</b> (' + (e.enviada_at ? "enviado por " + (e.enviada_canal === "email" ? "correo" : "WhatsApp") + " hace " + haceE(e.enviada_at) : "en su pantalla desde hace " + haceE(e.respondida_at)) + ')'
-    : '<span class="meta">' + est[e.estado] + '</span>';
-  document.getElementById("aviso_e2448_l").innerHTML = vivas.map(e => {
-    const p = e.estado === "confirmada" ? plazoE2448(e, e.ordenes) : null;
-    return '<div style="padding:3px 0"><a href="#" onclick="irAOrden(' + e.anyo + ',' + e.orden + ');return false"><b>' + e.anyo + '/' + e.orden + '</b></a> — ' +
-      escMont(e.ordenes?.nombre_cli || "") + (e.ordenes?.tiendas?.nombre ? ' · ' + escMont(e.ordenes.tiendas.nombre) : "") + (e.importe != null ? ' · ' + eurE(e.importe) : "") + ' · ' +
-      (p ? '<b style="color:' + p.color + '">' + p.txt + '</b> (hasta el ' + fhE(e.limite_hasta) + ')' : estDe(e)) + '</div>';
-  }).join("");
-  box.style.display = "block";
+  e2448 = data; pintarE2448(); cargarLineas(); cargarLlamadas(); refrescarAvisos(); cargarReserva(pedidoActivo, aperturaPanel);
 }
 /* 📅 RESERVA DE FECHA SIN MERCANCÍA (SQL 173, 08-12-2026, Arturo): la tienda pide un día (mañana o tarde) desde su pantalla o lo apunta la oficina;
    la oficina acepta eligiendo el equipo (la orden queda agendada ese día) y se crea una orden de cobro vinculada con los 20 € de la tarifa (X04),
@@ -2833,7 +2861,7 @@ async function pedirReserva() {
   const { error } = await client.rpc("solicitar_reserva_fecha", { p_anyo: reservaOrden.anyo, p_orden: reservaOrden.orden, p_fecha: f,
     p_franja: document.getElementById("rs_franja").value || null, p_nota: document.getElementById("rs_nota").value.trim() || null });
   if (error) { alert("No se ha podido apuntar: " + error.message); return; }
-  await cargarReserva(reservaOrden, aperturaPanel); cargarLlamadas(); cargarAvisoReservas();
+  await cargarReserva(reservaOrden, aperturaPanel); cargarLlamadas(); refrescarAvisos();
   if (reserva && reserva.estado === "solicitada") pintarReserva("si");   // la oficina la acepta a continuación
 }
 async function responderReserva(si) {
@@ -2880,7 +2908,7 @@ async function noLlegoReserva() {
 }
 async function trasCambioReserva() {
   const o = reservaOrden;
-  await cargarReserva(o, aperturaPanel); cargarLlamadas(); cargarAvisoReservas();
+  await cargarReserva(o, aperturaPanel); cargarLlamadas(); refrescarAvisos();
   // la orden cambia de fecha y estado: se refresca la cabecera
   const { data } = await client.from("ordenes").select("*").eq("anyo", o.anyo).eq("orden", o.orden).maybeSingle();
   // (si no, «💾 Grabar cambios» volvería a poner la fecha, la franja, el estado y el equipo de antes)
@@ -2892,23 +2920,6 @@ async function trasCambioReserva() {
   document.getElementById("ch_estado").value = data.estado;
   pintarResumenOrden(pedidoActivo);
   pintarMontadores(pedidoActivo);
-}
-// desplegable de arriba: reservas pedidas, reservadas y las que tienen el aviso de mercancía
-async function cargarAvisoReservas() {
-  const box = document.getElementById("aviso_reservas");
-  const { data, error } = await client.rpc("reservas_fecha_oficina");
-  const vivas = (data || []).filter(r => ["solicitada", "reservada"].includes(r.estado) && !r.fecha_montaje);
-  if (error || !vivas.length) { box.style.display = "none"; return; }
-  const pedidas = vivas.filter(r => r.estado === "solicitada").length, avisos = vivas.filter(r => r.aviso).length;
-  document.getElementById("aviso_reservas_t").textContent = "📅 Reservas de fecha (" + vivas.length + ")" + (pedidas ? " · 🙋 " + pedidas + " por responder" : "") + (avisos ? " · 📦 " + avisos + " con mercancía sin llegar" : "");
-  if ((pedidas || avisos) && !box.dataset.abiertoSolo) { box.open = true; box.dataset.abiertoSolo = "1"; }
-  box.style.borderColor = avisos ? "#dc2626" : "#0891b2";
-  document.getElementById("aviso_reservas_l").innerHTML = vivas.map(r => '<div style="padding:3px 0"><a href="#" onclick="irAOrden(' + r.anyo + ',' + r.orden + ');return false"><b>' + r.anyo + '/' + r.orden + '</b></a> — ' +
-    escMont(r.nombre_cli || "") + (r.localidad_cli ? ' · ' + escMont(r.localidad_cli) : "") + ' · ' + diaR(r) + (r.equipo ? ' · ' + escMont(r.equipo) : "") + ' · ' +
-    (r.estado === "solicitada" ? '<b style="color:#6d28d9">🙋 ' + escMont(r.solicitada_quien || "La tienda") + ' la pide: responde</b>'
-      : r.aviso ? '<b style="color:#dc2626">📦 Falta mercancía y es mañana o antes: cobra o mueve la fecha</b>'
-      : r.falta_mercancia ? '<span class="meta">⏳ Falta mercancía (aviso el ' + fechaR(r.dia_aviso) + ')</span>' : '<span style="color:#15803d">✅ Mercancía en el almacén</span>') + '</div>').join("");
-  box.style.display = "block";
 }
 
 function escMont(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
@@ -3163,7 +3174,7 @@ async function verFotoMontaje(path) {
 
 async function cargarLineas() {
   const { data: lineas } = await client.from("linorden")
-    .select("linea, tipolinea, articulo, descripcion, cantidad, importe, porcentaje, importe_cobrar, ubicacion, albaran, bultos, peso_kg, control_stock, recibido, recibido_at")
+    .select("linea, tipolinea, articulo, descripcion, cantidad, importe, porcentaje, importe_cobrar, ubicacion, albaran, bultos, peso_kg, control_stock, recibido, recibido_at, tienda_anadio_quien, tienda_anadio_at, tienda_recoger")
     .eq("anyo", pedidoActivo.anyo).eq("orden", pedidoActivo.orden).order("linea");
 
   // albarán del transportista con el que se casó cada línea (si se registró con "Entrada por albarán")
@@ -3187,6 +3198,8 @@ async function cargarLineas() {
   window._albPorLinea = albPorLinea;
 
   window._lineasOrden = lineas || [];
+  window._lineasDe = pedidoActivo.anyo + "/" + pedidoActivo.orden;
+  pasoMercanciaPendiente();
   // el recuadro de la entrega urgente depende del importe de las líneas (SQL 175): repintarlo si no hay un formulario abierto
   if (typeof e2448Orden !== "undefined" && e2448Orden && pedidoActivo && e2448Orden.anyo === pedidoActivo.anyo && e2448Orden.orden === pedidoActivo.orden
       && document.getElementById("e2448_cuerpo") && !document.getElementById("e2448_plazo")) pintarE2448();
@@ -3204,7 +3217,7 @@ async function cargarLineas() {
       return `<tr class="${claseTipo} ${pendiente ? "lin-pendiente" : ""}">
         <td><button class="secondary btn-mini" style="color:#dc2626;" data-d="${escMont(l.descripcion || l.articulo || "")}" onclick="borrarLinea(${l.linea}, this.dataset.d)">Borrar</button></td>
         <td>${{ 1: "Mercancía", 2: "Devolución", 3: "Texto", 4: "Servicio" }[l.tipolinea] || ""}</td>
-        <td>${escMont(l.descripcion || l.articulo || "")}${l.control_stock === 'S' ? ' <span class="meta" style="color:var(--muted);font-size:11px;">(stock)</span>' : ''}</td>
+        <td>${escMont(l.descripcion || l.articulo || "")}${l.control_stock === 'S' ? ' <span class="meta" style="color:var(--muted);font-size:11px;">(stock)</span>' : ''}${lineaDeTienda(l)}</td>
         <td>${l.cantidad ?? ""}</td>
         <td>${l.importe ?? ""}</td>
         <td>${l.porcentaje !== null && l.porcentaje !== undefined ? Math.round(l.porcentaje * 100) / 100 : ""}</td>
@@ -3234,6 +3247,92 @@ async function cargarLineas() {
   document.getElementById("ch_peso").textContent = Math.round(totalPeso * 100) / 100;
 }
 
+/* ---------- ✂ Partir la orden (SQL 200) ----------
+   Lo que se entrega ya se queda en esta orden (número, cita y equipo); lo demás pasa a una orden nueva del mismo cliente. Los importes se quedan,
+   pasan enteros o se reparte su PVP; lo que se cobraría en cada una lo calcula la base de datos (partir_orden_importes). */
+let partir = null;
+const recibidaL = l => !!(l.recibido_at || l.recibido === "S");
+const repartible = l => (l.cantidad ?? 1) === 1 && Number(l.importe) > 0 && Number(l.porcentaje) > 0 && Number(l.porcentaje) < 100;
+async function abrirPartir() {
+  const c = document.getElementById("caja_partir"), { anyo, orden } = pedidoActivo;
+  const [{ data: o, error }, { data: lin, error: e2 }] = await Promise.all([
+    client.from("ordenes").select("estado, fecha_montaje, cierre_motivo, fecha_prev_montaje, horamont, importe_pendiente").eq("anyo", anyo).eq("orden", orden).maybeSingle(),
+    client.from("linorden").select("linea, tipolinea, articulo, descripcion, cantidad, importe, porcentaje, importe_cobrar, recibido, recibido_at, facturada, borrador_id, recargo_24_48, cargo_24_48").eq("anyo", anyo).eq("orden", orden).order("linea")]);
+  if (!pedidoActivo || pedidoActivo.anyo !== anyo || pedidoActivo.orden !== orden) return;
+  if (error || e2 || !o) { alert("No se pudo leer la orden: " + ((error || e2 || {}).message || "")); return; }
+  if (o.fecha_montaje || o.cierre_motivo || ["completado", "terminado_incidencia"].includes(o.estado)) { alert("Esta orden ya está montada o cerrada: no se puede partir."); return; }
+  const merc = lin.filter(l => l.tipolinea !== 4), imp = lin.filter(l => l.tipolinea === 4);
+  if (merc.length < 2) { alert("Esta orden solo tiene un artículo: no hay nada que partir.\n\nSi es una línea con varias unidades (por ejemplo, 6 sillas), edítala para dejar las que se entregan ya y añade otra línea con las que faltan."); return; }
+  const fijo = l => l.facturada ? "ya facturada" : l.borrador_id ? "en un borrador de factura" : l.recargo_24_48 || l.cargo_24_48 ? "de la entrega urgente" : "";
+  const hayRec = merc.some(recibidaL);
+  partir = { anyo, orden, merc, imp: imp.filter(l => !fijo(l)), cobros: {}, vuelta: 0 };
+  const op = (n, v, t, si) => `<label class="pt-op"><input type="radio" name="pt_${n}" value="${v}"${si ? " checked" : ""}> ${t}</label>`;
+  c.innerHTML = `<h4 style="margin:0 0 4px;color:#5b21b6;font-size:17px">✂ PARTIR LA ORDEN EN DOS</h4>
+    <p style="margin:0 0 10px">Lo que se entrega <b>AHORA</b> se queda en esta orden, con su número${o.fecha_prev_montaje ? " y su cita del <b>" + new Date(o.fecha_prev_montaje).toLocaleDateString("es-ES") + (o.horamont ? " · " + escMont(o.horamont) : "") + "</b>" : ""}. Lo de <b>DESPUÉS</b> pasa a una <b>orden nueva</b> del mismo cliente.</p>
+    <div class="pt-t">1. Artículos</div>` +
+    merc.map(l => { const ya = l.facturada || l.borrador_id; const ahora = ya || !hayRec || recibidaL(l) || l.tipolinea === 3;
+      return `<div class="pt-f"><div><b>${l.cantidad ?? 1} × ${escMont(l.descripcion || l.articulo || "")}</b><br><span class="meta">${l.tipolinea === 3 ? "Texto" : recibidaL(l) ? "✅ Recibida" : "⏳ Sin recibir"}</span></div><div>` +
+        (ya ? '<span class="meta">🔒 ya facturada: se queda</span>' : op(l.linea, "ahora", "Ahora", ahora) + op(l.linea, "luego", "Después", !ahora)) + "</div></div>"; }).join("") +
+    `<div class="pt-t">2. Importe del montaje</div>` +
+    (imp.length ? imp.map(l => `<div class="pt-f"><div><b>${escMont(l.descripcion || "")}</b><br><span class="meta">${Number(l.importe) ? "Importe " + eurE(l.importe) + (repartible(l) ? " al " + pctTxt(l.porcentaje) + " %" : "") + " · " : ""}a cobrar ${eurE(l.importe_cobrar)}</span></div><div>` +
+        (fijo(l) ? `<span class="meta">🔒 ${fijo(l)}: se queda</span>`
+          : op("i" + l.linea, "queda", "Se queda aquí", true) + op("i" + l.linea, "va", "A la nueva", false) + (repartible(l) ? op("i" + l.linea, "parte", "Repartir", false) +
+            `<div id="pt_p${l.linea}" style="display:none;margin-top:4px">Importe de lo que va <b>después</b>: <input id="pt_v${l.linea}" type="number" min="0.01" step="0.01" max="${Number(l.importe)}" style="width:110px"> €<div class="meta" id="pt_r${l.linea}" aria-live="polite"></div></div>` : "")) + "</div></div>").join("")
+      : '<p class="meta">Esta orden no tiene líneas de importes.</p>') +
+    '<p class="meta" style="margin:6px 0 0">Si no pasas ningún importe, la orden nueva nace con una línea «Montaje» sin importe, para ponerlo después.</p>' +
+    (Number(o.importe_pendiente) > 0 ? `<p style="margin:8px 0 0;background:#fef3c7;border-radius:8px;padding:8px 12px">💶 El cobro pendiente al cliente (<b>${eurE(o.importe_pendiente)}</b>) se queda en <b>esta</b> orden: se cobraría en la primera entrega.</p>` : "") +
+    `<label class="pt-op" style="margin-top:12px"><input type="checkbox" id="pt_avisar" checked> Avisar a la tienda por el chat de que el pedido va en dos entregas</label>
+    <div id="pt_error" role="alert" style="color:#b91c1c;font-weight:700;margin-top:6px"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button id="pt_ok" style="background:#7c3aed" onclick="hacerPartir()">✂ Partir la orden</button><button class="secondary" onclick="document.getElementById('caja_partir').style.display='none'">Cancelar</button></div>`;
+  c.style.display = "block";
+  c.oninput = calcularPartir;
+  c.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+const marcaPt = n => (document.querySelector(`input[name="pt_${n}"]:checked`) || {}).value;
+// {"línea": PVP que pasa} de las que se reparten; mal = la primera con un importe que no vale
+function repartoPartir() {
+  const r = {}; let mal = null;
+  partir.imp.forEach(l => {
+    if (marcaPt("i" + l.linea) !== "parte") return;
+    const v = Math.round(Number(document.getElementById("pt_v" + l.linea).value) * 100) / 100;
+    if (v > 0 && v < Number(l.importe)) r[l.linea] = v; else mal = mal || l;
+  });
+  return { r, mal };
+}
+async function calcularPartir() {
+  partir.imp.filter(repartible).forEach(l => { document.getElementById("pt_p" + l.linea).style.display = marcaPt("i" + l.linea) === "parte" ? "block" : "none"; });
+  const { r } = repartoPartir(), vuelta = ++partir.vuelta, p = partir;
+  partir.imp.filter(repartible).forEach(l => { if (!r[l.linea]) document.getElementById("pt_r" + l.linea).textContent = ""; });
+  if (!Object.keys(r).length) return;
+  await new Promise(ok => setTimeout(ok, 250));
+  if (partir !== p || p.vuelta !== vuelta) return;
+  const { data } = await client.rpc("partir_orden_importes", { p_anyo: p.anyo, p_orden: p.orden, p_importes: r });
+  if (partir !== p || p.vuelta !== vuelta) return;
+  (data || []).forEach(x => {
+    const l = p.imp.find(y => y.linea === x.linea), sube = Number(x.queda) + Number(x.va) - Number(l.importe_cobrar || 0);
+    document.getElementById("pt_r" + x.linea).innerHTML = `A cobrar: <b>${eurE(x.queda)}</b> en esta y <b>${eurE(x.va)}</b> en la nueva` +
+      (sube > 0.011 ? `<br><b style="color:#b45309">⚠ En total, ${eurE(sube)} más que ahora: se aplica el mínimo de la tarifa en cada orden.</b>` : "");
+  });
+}
+async function hacerPartir() {
+  const falla = t => { document.getElementById("pt_error").textContent = t ? "⚠ " + t : ""; };
+  const p = partir, van = p.merc.filter(l => marcaPt(l.linea) === "luego").map(l => l.linea), { r, mal } = repartoPartir();
+  if (!van.length) return falla("Marca en «Después» lo que pasa a la orden nueva.");
+  if (van.length === p.merc.length) return falla("Deja en «Ahora» lo que se entrega con esta orden.");
+  if (mal) return falla("Escribe cuánto pasa de «" + (mal.descripcion || "") + "»: más de 0 y menos de " + eurE(mal.importe) + ".");
+  const sinLlegar = p.merc.filter(l => !van.includes(l.linea) && l.tipolinea !== 3 && !recibidaL(l)).length;
+  if (!confirm("Se crea una orden nueva con " + van.length + (van.length === 1 ? " artículo, que se quita de esta." : " artículos, que se quitan de esta.") +
+    (sinLlegar ? "\n\n⚠ En esta orden se " + (sinLlegar === 1 ? "queda 1 artículo" : "quedan " + sinLlegar + " artículos") + " sin recibir." : "") + "\n\nNo hay un botón para volver a juntarlas. ¿Seguir?")) return;
+  falla(""); const b = document.getElementById("pt_ok"); b.disabled = true;
+  const { data, error } = await client.rpc("partir_orden", { p_anyo: p.anyo, p_orden: p.orden, p_lineas: van,
+    p_enteras: p.imp.filter(l => marcaPt("i" + l.linea) === "va").map(l => l.linea), p_importes: r, p_avisar: document.getElementById("pt_avisar").checked });
+  b.disabled = false;
+  if (error) return falla("No se ha podido partir: " + error.message);
+  refrescarAvisos(); cargarPedidos();
+  await irAOrden(p.anyo, p.orden, "tab_lineas");
+  if (confirm("✅ Creada la orden " + data.anyo + "/" + data.orden + " con lo de después. Esta, la " + p.anyo + "/" + p.orden + ", se queda con lo que se entrega ya.\n\n¿Abrir ahora la orden nueva?")) irAOrden(data.anyo, data.orden, "tab_lineas");
+}
+
 function abrirAlbaranSalida() {
   const ls = (window._lineasOrden || []).filter(l => l.tipolinea !== 4);   // las líneas de importes (servicios) no son mercancía que salga
   if (!ls.length) { alert("Esta orden no tiene líneas de mercancía."); return; }
@@ -3242,6 +3341,7 @@ function abrirAlbaranSalida() {
     return `<label style="display:flex;gap:8px;align-items:center;padding:4px 0;"><input type="checkbox" class="chk-alb-salida" value="${l.linea}" style="width:auto;"> ${txt} <span class="meta">· Cant. ${l.cantidad ?? ""}${l.recibido_at ? " · recibida" : " · sin recibir"}</span></label>`;
   }).join("");
   document.getElementById("caja_albaran_salida").style.display = "block";
+  pintarNumNotas();
 }
 
 function generarAlbaranSalida() {
@@ -3701,7 +3801,7 @@ async function cargarHistorial(o) {
 
   // TODAS las órdenes relacionadas (toda la cadena de traspasos a incidencia, hacia atrás y hacia delante)
   const clave = (a, n) => a + "/" + n, vistas = new Set([clave(o.anyo, o.orden)]), relacionadas = [];
-  const cols = "anyo, orden, nombre_cli, estado, anyo_ant, orden_ant, tienda_id, tiendas ( nombre )";
+  const cols = "anyo, orden, nombre_cli, estado, anyo_ant, orden_ant, partida, tienda_id, tiendas ( nombre )";
   // El programa antiguo rellenaba la «orden anterior» de cualquier manera (a veces la que se tenía abierta): ~2.900 enlaces
   // apuntan a una orden de OTRA tienda. Esas se apartan (plegadas al final) y no se sigue la cadena a través de ellas.
   const otras = [];
@@ -3748,8 +3848,9 @@ async function cargarHistorial(o) {
     const k = clave(r.anyo, r.orden), ob = obs[k], li = incs[k] || [];
     if (varias) {
       const etiqueta = r.rel === "ant" ? "⬅ Viene de" : r.rel === "sig" ? "➡ Continúa en" : "📍 Esta orden";
+      const porque = r.partida && r.orden_ant ? ` · ✂ partida de la ${r.anyo_ant}/${r.orden_ant} (no es una incidencia)` : "";
       const enlace = r.rel === "esta" ? `<strong>${r.anyo}/${r.orden}</strong>` : `<a href="#" onclick="irAOrden(${r.anyo},${r.orden});return false;"><strong>${r.anyo}/${r.orden}</strong></a>`;
-      partes.push(`<div class="item" style="background:#f3f4f6;margin-top:8px;">${etiqueta} ${enlace} — ${escMont(r.nombre_cli || "")} (${escMont(r.estado || "")})</div>`);
+      partes.push(`<div class="item" style="background:#f3f4f6;margin-top:8px;">${etiqueta} ${enlace} — ${escMont(r.nombre_cli || "")} (${escMont(r.estado || "")})${porque}</div>`);
     }
     if (ob) partes.push(`<div class="item"${sangria}>📝 <strong>Observaciones</strong><div class="meta" style="white-space:pre-wrap;">${escMont(ob)}</div></div>`);
     li.forEach(i => partes.push(`<div class="item"${sangria}>⚠️ <strong>${escMont(i.tipo) || "Incidencia"}</strong> (${escMont(i.estado)}) — ${new Date(i.created_at).toLocaleString("es-ES")}<div class="meta">${escMont(i.descripcion)}</div></div>`));
@@ -3766,9 +3867,9 @@ async function cargarHistorial(o) {
   cont.innerHTML = partes.join("") || '<div class="meta">Sin historial.</div>';
 }
 
-async function irAOrden(anyo, orden) {
+async function irAOrden(anyo, orden, tab) {
   const { data } = await client.from("ordenes").select("*").eq("anyo", anyo).eq("orden", orden).maybeSingle();
-  if (data) abrirPanel(data);
+  if (data) { tabAlAbrir = tab || ""; abrirPanel(data); }
 }
 
 
@@ -3792,11 +3893,10 @@ async function avisarTiendaCompleta() {
 async function cargarChat(anyo, orden, soy) {
   const { data } = await client.from("mensajes_orden").select("id, autor_tipo, autor_nombre, texto, creado_en").eq("anyo", anyo).eq("orden", orden).order("creado_en");
   const cont = document.getElementById("chat_lista");
-  cont.innerHTML = (data || []).map(m => '<div class="msg ' + (m.autor_tipo === soy ? "mio" : "otro") + '"><div class="quien">' +
-    escMont(m.autor_tipo === "almma" ? "ALMMA" + (m.autor_nombre ? " · " + m.autor_nombre : "") : (m.autor_nombre || "Tienda")) + " · " + new Date(m.creado_en).toLocaleString("es-ES") +
-    '</div>' + escMont(m.texto) + '</div>').join("") || '<div class="muted">Aún no hay mensajes. Escribe el primero.</div>';
+  cont.innerHTML = chatClaro(data, soy) || '<div class="muted">Aún no hay mensajes. Escribe el primero.</div>';
   cont.scrollTop = cont.scrollHeight;
   await client.rpc("marcar_chat_leido", { p_anyo: anyo, p_orden: orden });
+  refrescarAvisos();   // el mensaje ya está leído: fuera de la bandeja
 }
 async function marcarChatNoLeido(anyo, orden) {
   const { error } = await client.rpc("marcar_chat_no_leido", { p_anyo: anyo, p_orden: orden });
@@ -3815,13 +3915,76 @@ async function cargarConMensaje() {
   const { data } = await client.rpc("ordenes_con_chat_sin_leer");
   conMensaje = new Set((data || []).map(r => r.anyo + "/" + r.orden));
 }
-const globo = (a, o) => conMensaje.has(a + "/" + o) ? ' <span title="Mensaje sin leer en el chat" style="background:#dc2626;color:#fff;border-radius:10px;padding:0 6px;font-size:11px">💬</span>' : "";
+const globo = (a, o) => conMensaje.has(a + "/" + o) ? ' <span data-globo="💬 Mensaje sin leer\nLa tienda ha escrito en el chat de esta orden." style="background:#dc2626;color:#fff;border-radius:10px;padding:0 6px;font-size:11px">💬</span>' : "";
 // Icono rojo de incidencia junto al nº de orden (orden en incidencia, o completada con incidencia)
-const iconoIncid = d => !d.cierre_motivo && (d.con_incidencia || d.estado === "incidencia" || d.estado === "terminado_incidencia") ? ' <span title="Tiene incidencia" style="background:#dc2626;color:#fff;border-radius:10px;padding:0 6px;font-size:11px">⚠</span>' : "";
+const iconoIncid = d => !d.cierre_motivo && (d.con_incidencia || d.estado === "incidencia" || d.estado === "terminado_incidencia") ? ' <span data-globo="⚠ Incidencia\nEsta orden tiene una incidencia." style="background:#dc2626;color:#fff;border-radius:10px;padding:0 6px;font-size:11px">⚠</span>' : "";
 async function avisoChat() {
   const { data } = await client.rpc("chat_sin_leer", { p_anyo: pedidoActivo.anyo, p_orden: pedidoActivo.orden });
   const b = document.getElementById("chat_aviso");
   b.textContent = data || ""; b.style.display = data ? "inline" : "none";
+}
+
+// --- avisos para los montadores (SQL 197): de lo que dicen la tienda y el cliente, qué sale en el albarán y en la hoja de carga ---
+let versionNotas = 0;   // sube con cada carga y cada cambio: una carga que llega tarde no pisa lo recién marcado
+let notasMont = [];   // { anyo, orden, ref, origen, de, fecha, texto, alb, car }
+async function cargarNotasMont() {
+  const { anyo, orden } = pedidoActivo, v = ++versionNotas;
+  if (notasMont.some(n => n.anyo !== anyo || n.orden !== orden)) { notasMont = []; document.getElementById("nm_lista").innerHTML = '<div class="meta">Cargando…</div>'; pintarNumNotas(); }
+  const q = (t, c) => client.from(t).select(c).eq("anyo", anyo).eq("orden", orden);
+  const [gu, ch, ll, ur, re, inc] = await Promise.all([q("notas_montador", "origen, origen_ref, texto, en_albaran, en_carga, creado_at").order("creado_at"),
+    q("mensajes_orden", "id, autor_nombre, texto, creado_en").neq("autor_tipo", "almma").order("creado_en"),
+    q("llamadas_orden", "id, notas, fecha").like("notas", "El cliente %").order("fecha"),
+    q("entregas_24_48", "solicitada_nota, solicitada_at"), q("reservas_fecha", "id, solicitada_nota, solicitada_at"),
+    q("incidencias_orden", "que_paso, creado_at")]);
+  if (v !== versionNotas) return;
+  if (gu.error) { notasMont = []; document.getElementById("nm_lista").innerHTML = '<div class="meta">No se han podido cargar: ' + escMont(gu.error.message) + '</div>'; return pintarNumNotas(); }
+  const l = [], pon = (ref, origen, de, fecha, texto) => { texto = String(texto || "").trim().slice(0, 1000); if (texto) l.push({ anyo, orden, ref, origen, de, fecha, texto, alb: false, car: false }); };
+  (ch.data || []).filter(m => !/^📎 Ha adjuntado/.test(m.texto || "")).forEach(m => pon("chat:" + m.id, "tienda", "🏬 " + (m.autor_nombre || "Tienda") + " · chat", m.creado_en, m.texto));
+  (ur.data || []).forEach(u => pon("urgente", "tienda", "🏬 Tienda · al pedir la entrega urgente", u.solicitada_at, u.solicitada_nota));
+  (re.data || []).forEach(r => pon("reserva:" + r.id, "tienda", "🏬 Tienda · al reservar la fecha", r.solicitada_at, r.solicitada_nota));
+  (inc.data || []).forEach(i => pon("incidencia", "oficina", "⚠ Qué ha pasado (incidencia)", i.creado_at, i.que_paso));
+  // «avisa (…): texto» → el texto; «dice (…) que NO le va bien…» → solo su comentario entre comillas
+  (ll.data || []).forEach(x => { const a = /^El cliente avisa \([^)]*\): ([\s\S]+)$/.exec(x.notas) || /^El cliente dice [\s\S]*?«([\s\S]+)»/.exec(x.notas); if (a) pon("llamada:" + x.id, "cliente", "🙋 Cliente", x.fecha, a[1]); });
+  (gu.data || []).forEach(g => { let n = l.find(x => x.ref === g.origen_ref); if (!n) l.push(n = { anyo, orden, ref: g.origen_ref, origen: g.origen, de: g.origen === "oficina" ? "✍ Escrito por la oficina" : g.origen === "tienda" ? "🏬 Tienda" : "🙋 Cliente", fecha: g.creado_at }); n.texto = g.texto; n.alb = g.en_albaran; n.car = g.en_carga; });
+  notasMont = l; pintarNotasMont();
+}
+function pintarNumNotas() {
+  const a = notasMont.filter(n => n.alb).length, t = notasMont.filter(n => n.alb || n.car).length, b = document.getElementById("nm_num");
+  b.textContent = t; b.style.display = t ? "inline" : "none";
+  document.getElementById("alb_avisos").innerHTML = (a ? "👷 Saldrá" + (a > 1 ? "n " + a + " avisos" : " 1 aviso") + " para los montadores. " : notasMont.length ? "👷 La tienda o el cliente han dicho algo y no sale en el albarán. " : "") + (notasMont.length ? '<a href="#" onclick="cambiarTab(\'tab_montadores\');return false">Ver y elegir</a>' : "");
+}
+function pintarNotasMont() {
+  document.getElementById("nm_lista").innerHTML = notasMont.map((n, i) => `<div style="border:1px solid ${n.alb || n.car ? "#f59e0b" : "var(--border)"};background:${n.alb || n.car ? "#fffbeb" : "#fff"};border-radius:10px;padding:10px 12px;margin-bottom:10px">
+    <div class="meta" style="margin-bottom:6px"><b>${escMont(n.de)}</b>${n.fecha ? " · " + new Date(n.fecha).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}</div>
+    <textarea rows="${Math.min(6, Math.max(2, n.texto.split("\n").length))}" maxlength="1000" style="width:100%" aria-label="Texto del aviso" placeholder="Por ejemplo: llamar 10 minutos antes; subir por la escalera" onchange="guardarNotaMont(${i},'texto',this.value)">${escMont(n.texto)}</textarea>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;align-items:center">
+      <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto" ${n.alb ? "checked" : ""} onchange="guardarNotaMont(${i},'alb',this.checked)"> 📄 Albarán</label>
+      <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" style="width:auto" ${n.car ? "checked" : ""} onchange="guardarNotaMont(${i},'car',this.checked)"> 🚚 Hoja de carga</label>
+      <span class="meta" id="nm_ok_${i}"></span></div></div>`).join("") || '<div class="meta" style="margin-bottom:10px">Ni la tienda ni el cliente han dicho nada en esta orden.</div>';
+  pintarNumNotas();
+}
+function nuevaNotaMont() {
+  versionNotas++;
+  notasMont.push({ anyo: pedidoActivo.anyo, orden: pedidoActivo.orden, ref: "oficina:" + crypto.randomUUID(), origen: "oficina", de: "✍ Escrito por la oficina", texto: "", alb: true, car: true });
+  pintarNotasMont(); const t = document.querySelectorAll("#nm_lista textarea"); t[t.length - 1].focus();
+}
+let colaNotas = Promise.resolve();   // de uno en uno: al marcar dos casillas seguidas, la última manda
+function guardarNotaMont(i, campo, valor) {
+  const n = notasMont[i]; if (!n) return;
+  const { anyo, orden } = n; versionNotas++;
+  n[campo] = campo === "texto" ? valor.trim() : valor;
+  if (!n.texto && campo !== "texto" && valor) { alert("Escribe primero el aviso."); }
+  const ok = document.getElementById("nm_ok_" + i); if (ok) ok.textContent = n.texto ? "Guardando…" : "Escribe el aviso para guardarlo";
+  const fila = { anyo, orden, origen: n.origen, origen_ref: n.ref, texto: n.texto, en_albaran: n.alb, en_carga: n.car };
+  colaNotas = colaNotas.then(async () => {
+    // sin marcar en ningún sitio (o sin texto) no se guarda nada
+    const r = fila.texto && (fila.en_albaran || fila.en_carga) ? await client.from("notas_montador").upsert(fila, { onConflict: "anyo,orden,origen_ref" })
+      : await client.from("notas_montador").delete().eq("anyo", anyo).eq("orden", orden).eq("origen_ref", n.ref);
+    if (r.error) { alert("No se pudo guardar el aviso: " + r.error.message); if (pedidoActivo && pedidoActivo.anyo === anyo && pedidoActivo.orden === orden) await cargarNotasMont(); return; }
+    if (ok && fila.texto) ok.textContent = fila.en_albaran || fila.en_carga ? "✔ Guardado" : "No saldrá en ningún sitio";
+  }).catch(e => alert("No se pudo guardar el aviso: " + (e.message || e)));
+  const caja = ok && ok.closest("div").parentElement; if (caja) { const s = n.texto && (n.alb || n.car); caja.style.background = s ? "#fffbeb" : "#fff"; caja.style.borderColor = s ? "#f59e0b" : "var(--border)"; }
+  pintarNumNotas();
 }
 
 // --- llamadas ---
@@ -3890,8 +4053,8 @@ comprobarSesion();
 const{data}=await client.from("staff").select("es_admin, es_montador").eq("user_id",user.id).maybeSingle();
 if(data&&data.es_admin)document.getElementById("btn_admin").style.display="";if(data&&data.es_montador){const bm=document.getElementById("btn_modo_mont");if(bm)bm.style.display="";}}catch(e){}})();
 
-// campanita de avisos (campana.js; migracion/114): incluye los mensajes de chat sin leer
-iniciarCampana(client, "staff");
+// «✔ Visto» en la bandeja de avisos: quita también el recuadro rojo de la ficha abierta
+window.alQuitarAvisos = () => { if (pedidoActivo) pintarCambiosTiendaFicha(pedidoActivo.anyo, pedidoActivo.orden); };
 
 </script>
 </body>
