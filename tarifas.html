@@ -131,8 +131,8 @@ body.solo .panel{padding:10px 14px;}
   <div id="env_sin_sql" class="candado" style="display:none">Falta ejecutar en Supabase el <b>SQL 164</b>: sin él no se puede elegir qué sale en el PDF ni se apuntan los envíos.</div>
   <div class="barra">
     <div><label>Buscar tienda</label><input id="env_buscar" oninput="pintarEnvio()" placeholder="nombre, localidad, tarifa..."></div>
-    <div><label>Mostrar</label><select id="env_filtro" onchange="pintarEnvio()"><option value="">Todas</option><option value="pend">Sin enviar</option><option value="sinemail">Sin email</option><option value="env">Ya enviadas</option></select></div>
-    <label style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text);font-weight:400"><input type="checkbox" id="env_defecto" onchange="pintarEnvio()"> Ver también las tiendas activas que van con la tarifa por defecto</label>
+    <div><label>Mostrar</label><select id="env_filtro" onchange="pintarEnvio()"><option value="">Todas</option><option value="pend">Sin enviar</option><option value="sinemail">Sin email</option><option value="env">Ya enviadas</option><option value="sintarifa">Sin tarifa puesta</option></select></div>
+    <label id="env_defecto_l" style="display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text);font-weight:400"><input type="checkbox" id="env_defecto" onchange="pintarEnvio()"> Ver también las tiendas activas que van con la tarifa por defecto</label>
   </div>
   <div class="barra">
     <button class="secondary" onclick="marcarEnvioTodas()">☑ Marcar las que faltan (con email)</button>
@@ -445,14 +445,15 @@ async function cargarEnvio(forzar) {
   pintarEnvio(); pintarPdfTarifas();
 }
 async function todoT(fab) { let r = [], d = 0; for (;;) { const { data, error } = await fab().range(d, d + 999); if (error) throw error; r = r.concat(data || []); if (!data || data.length < 1000) return r; d += 1000; } }
+// Las tiendas activas sin tarifa (y sin tarifa por defecto) salen también, con aviso y sin poder enviarles (Arturo, 28-12-2026)
 function filasEnvio() {
   const asig = asignadas(), conDef = $("env_defecto").checked, def = CFG?.tarifa_defecto;
-  return ENV.tiendas.filter(t => asig.has(t.id) || (conDef && def && T_ACT && T_ACT.has(t.id))).map(t => {
-    const tarifas = asig.get(t.id) || [def], tarifa = tarifas[0], ult = ENV.envios.find(e => e.tienda_id === t.id);
+  return ENV.tiendas.filter(t => asig.has(t.id) || ((conDef || !def) && T_ACT && T_ACT.has(t.id))).map(t => {
+    const tarifas = asig.get(t.id) || [def].filter(Boolean), tarifa = tarifas[0], ult = ENV.envios.find(e => e.tienda_id === t.id);
     const enviadas = ult ? (/^tarifas:/.test(ult.notas || "") ? ult.notas.slice(8).split(",") : [ult.tarifa_id]) : [];   // qué tarifas iban en el último envío
     const faltan = ult ? tarifas.filter(x => !enviadas.includes(x)) : [];
     const propios = emailsDe(t.email), ems = propios.length ? propios : emailsDe(t.email_administracion);   // el de la tienda; si no tiene, el de administración
-    return { t, tarifa, tarifas, faltan, porDefecto: !asig.has(t.id), ult, ems, malEmail: !!(t.email || "").trim() && !emailsDe(t.email).length };
+    return { t, tarifa, tarifas, faltan, porDefecto: !!tarifa && !asig.has(t.id), ult, ems, malEmail: !!(t.email || "").trim() && !emailsDe(t.email).length };
   }).sort((a, b) => nombreTarifa(a.tarifa).localeCompare(nombreTarifa(b.tarifa)) || nomTienda(a.t).localeCompare(nomTienda(b.t)));
 }
 const fCorta = ts => new Date(ts).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -460,28 +461,30 @@ const nombresTarifas = r => r.tarifas.map(nombreTarifa).filter(Boolean).join(" +
 function pintarEnvio() {
   const q = normBusq($("env_buscar").value.trim()), f = $("env_filtro").value;
   const todas = filasEnvio(), lista = todas.filter(r => (!q || normBusqDato(nomTienda(r.t) + " " + (r.t.localidad || "") + " " + nombresTarifas(r)).includes(q))
-    && (!f || (f === "pend" ? !r.ult || r.faltan.length : f === "env" ? !!r.ult : !r.ems.length)));
-  const nPend = todas.filter(r => !r.ult).length, nSin = todas.filter(r => !r.ems.length).length;
-  $("env_est").innerHTML = `${todas.length} tiendas · <b>${todas.length - nPend}</b> enviadas · ${nPend} sin enviar` + (nSin ? ` · <span style="color:#b91c1c">${nSin} sin email</span>` : "") + (envMarcadas.size ? ` · <b>${envMarcadas.size}</b> marcadas` : "");
+    && (!f || (f === "sintarifa" ? !r.tarifa : f === "pend" ? r.tarifa && (!r.ult || r.faltan.length) : f === "env" ? !!r.ult : !r.ems.length)));
+  $("env_defecto_l").style.display = CFG?.tarifa_defecto ? "flex" : "none";
+  const conT = todas.filter(r => r.tarifa), nPend = conT.filter(r => !r.ult).length, nSinT = todas.length - conT.length, nSin = todas.filter(r => !r.ems.length).length;
+  $("env_est").innerHTML = `${conT.length} tiendas con tarifa · <b>${conT.length - nPend}</b> enviadas · ${nPend} sin enviar` + (nSinT ? ` · <span style="color:#b91c1c"><b>${nSinT}</b> sin tarifa puesta</span>` : "") + (nSin ? ` · <span style="color:#b91c1c">${nSin} sin email</span>` : "") + (envMarcadas.size ? ` · <b>${envMarcadas.size}</b> marcadas` : "");
   $("env_b_cola").disabled = !envMarcadas.size;
   $("tabla_envio").innerHTML = '<table><tr><th style="width:28px"></th><th>Tienda</th><th>Tarifa</th><th>Email</th><th>Estado</th><th></th></tr>' + lista.map(r => {
     const id = r.t.id, propios = emailsDe(r.t.email), otro = emailsDe(r.t.email_administracion).filter(x => !propios.includes(x)).join(", ");
     const est = r.ult ? `<span style="color:#166534">✔ ${r.ult.canal === "email" ? "Enviada" : "Apuntada como enviada"} el ${fCorta(r.ult.enviado_at)}</span>${r.ult.destino ? '<div class="peq">' + esc(r.ult.destino) + "</div>" : ""}${r.faltan.length ? '<div class="peq" style="color:#b45309">⚠ Ese envío no llevaba: ' + esc(r.faltan.map(nombreTarifa).join(" + ")) + ". Vuelve a enviarla.</div>" : ""}`
-      : r.ems.length ? '<span style="color:#92400e">Pendiente</span>' : '<span style="color:#b91c1c">Sin email</span>';
-    return `<tr><td><input type="checkbox" ${envMarcadas.has(id) ? "checked" : ""} ${r.ems.length ? "" : "disabled"} onchange="this.checked ? envMarcadas.add('${id}') : envMarcadas.delete('${id}'); pintarEnvio()"></td>
+      : !r.tarifa ? `<b style="color:#b91c1c">⚠ Sin tarifa puesta</b><div class="peq">${PUEDE ? `No se le puede enviar. <a href="#" onclick="irATarifa('${id}');return false">Ponerle la tarifa</a>` : "No se le puede enviar: la tarifa la ponen Arturo y José."}</div>` : r.ems.length ? '<span style="color:#92400e">Pendiente</span>' : '<span style="color:#b91c1c">Sin email</span>';
+    return `<tr><td><input type="checkbox" ${envMarcadas.has(id) ? "checked" : ""} ${r.ems.length && r.tarifa ? "" : "disabled"} onchange="this.checked ? envMarcadas.add('${id}') : envMarcadas.delete('${id}'); pintarEnvio()"></td>
       <td><b>${esc(r.t.nombre_comercial || r.t.nombre)}</b>${r.t.nombre_comercial && r.t.nombre_comercial !== r.t.nombre ? '<div class="peq">' + esc(r.t.nombre) + "</div>" : ""}<div class="peq">${esc(r.t.localidad || "")}</div></td>
       <td>${r.tarifas.map(x => esc(nombreTarifa(x) || "—")).join("<br>")}${r.porDefecto ? ' <span class="peq">(por defecto)</span>' : ""}</td>
       <td><input id="em_${id}" value="${esc(propios.join(", "))}" placeholder="escribe el email" style="width:250px" onchange="guardarEmailTienda('${id}', this)">
         ${otro ? `<div class="peq">Administración: ${esc(otro)}${propios.length ? ` · <a href="#" onclick="const i=$('em_${id}'); i.value=(i.value ? i.value + ', ' : '') + '${esc(otro)}'; guardarEmailTienda('${id}', i); return false">enviar también aquí</a>` : " (se le envía aquí)"}</div>` : ""}
         ${r.malEmail ? `<div class="peq" style="color:#b91c1c">En la ficha pone «${esc(r.t.email)}», que no es un email.</div>` : ""}</td>
       <td>${est}</td>
-      <td style="white-space:nowrap"><button class="mini secondary" title="Ver el PDF" onclick="verPdfTienda('${id}')">📄</button> <button class="mini secondary" title="Descargar el PDF (para adjuntarlo)" onclick="bajarPdfTienda('${id}')">⬇</button>
+      <td style="white-space:nowrap">${!r.tarifa ? "" : `<button class="mini secondary" title="Ver el PDF" onclick="verPdfTienda('${id}')">📄</button> <button class="mini secondary" title="Descargar el PDF (para adjuntarlo)" onclick="bajarPdfTienda('${id}')">⬇</button>
         <button class="mini" onclick="enviarTienda('${id}')" ${r.ems.length ? "" : "disabled"}>${AUTO_ENV.listo ? "⚡" : "✉️"} Enviar</button>
         ${r.ult ? `<button class="mini secondary" title="No se llegó a enviar: quitar la marca y dejarla pendiente" onclick="anularEnvio('${id}')">✖ Anular envío</button>`
-          : `<button class="mini secondary" title="Ya se le ha enviado por otro medio" onclick="apuntarEnviada('${id}')">✔ Apuntar</button>`}</td></tr>`;
+          : `<button class="mini secondary" title="Ya se le ha enviado por otro medio" onclick="apuntarEnviada('${id}')">✔ Apuntar</button>`}`}</td></tr>`;
   }).join("") + "</table>" + (lista.length ? "" : '<p class="aviso">No hay tiendas con ese filtro.</p>');
 }
-function marcarEnvioTodas() { filasEnvio().filter(r => (!r.ult || r.faltan.length) && r.ems.length).forEach(r => envMarcadas.add(r.t.id)); pintarEnvio(); }
+function irATarifa(id) { const t = ENV.tiendas.find(x => x.id === id); $("buscar_tienda").value = t ? t.nombre : ""; pestana("tiendas"); }
+function marcarEnvioTodas() { filasEnvio().filter(r => r.tarifa && (!r.ult || r.faltan.length) && r.ems.length).forEach(r => envMarcadas.add(r.t.id)); pintarEnvio(); }
 async function guardarEmailTienda(id, inp) {
   const v = inp.value.trim(), ems = emailsDe(v);
   if (v && !ems.length) { alert("Eso no parece un email (tiene que ser como nombre@dominio.com). Varios, separados por comas."); return; }
