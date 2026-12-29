@@ -131,29 +131,29 @@ function ficha(o, lado) {
 function pintar() {
   if (O.de) O.de.lineas.forEach(l => { if (pega(l)) marcadas.delete(l.linea); });
   ["de", "a"].forEach(k => { if (O[k]) $("v_" + k).innerHTML = ficha(O[k], k); });   // si no hay orden, se queda el aviso que haya puesto buscar()
-  const { de, a } = O, listo = de && a && marcadas.size && !de.cierre_motivo && !a.cierre_motivo && num(de) !== num(a);
+  const { de, a } = O, listo = de && a && marcadas.size && !de.cierre_motivo && !a.cierre_motivo && num(de) !== num(a) && de.tienda_id === a.tienda_id;
   $("paso3").hidden = !listo;
   if (de && a && num(de) === num(a)) $("v_a").innerHTML = '<p class="mal">Es la misma orden. Escribe otra.</p>';
+  else if (de && a && de.tienda_id !== a.tienda_id) $("v_a").insertAdjacentHTML("afterbegin", `<p class="mal">No se pueden pasar líneas de una tienda a otra: la orden ${num(de)} es de ${esc(nomTienda(de))} y la ${num(a)}, de ${esc(nomTienda(a))}.</p>`);
   if (!listo) return;
   const van = de.lineas.filter(l => marcadas.has(l.linea)), arts = van.filter(l => !esImporte(l)), imps = van.filter(esImporte), ojos = [];
-  if (de.tienda_id !== a.tienda_id) ojos.push(`Son de <b>tiendas distintas</b>: ${esc(nomTienda(de))} y ${esc(nomTienda(a))}.` + (imps.length ? " Los importes se facturarán a la segunda y no se recalculan con su tarifa." : ""));
   if (arts.length && !de.lineas.some(l => !esImporte(l) && (!marcadas.has(l.linea) || parte(l)))) ojos.push(`La orden ${num(de)} se queda <b>sin artículos</b>. Si ya no hace falta, anúlala después desde su ficha.`);
   if (arts.length && !imps.length) ojos.push("Los <b>importes no se mueven solos</b>: si también cambia lo que se cobra por el montaje, marca su línea o corrígela en la ficha.");
   if (arts.length && !montada(a) && a.estado === "agendado" && arts.some(l => !recibida(l))) ojos.push(`La orden ${num(a)} ya tiene día de montaje y le va a llegar un artículo <b>sin recibir</b>.`);
   if (imps.length && montada(a) && !montada(de)) ojos.push(`La orden ${num(a)} ya está montada: el importe saldrá en Pendientes de facturar.`);
   if (arts.some(l => parte(l) && Number(l.bultos) > 0)) ojos.push("Los <b>bultos</b> se reparten a ojo entre las dos órdenes: compruébalos después en sus fichas.");
   $("resumen").innerHTML = `<p>${van.length === 1 ? "Pasa" : "Pasan"} de la orden <b>${num(de)}</b> (ref. ${esc(de.num_pedido || "-")}) a la <b>${num(a)}</b> (ref. ${esc(a.num_pedido || "-")}):</p>` + van.map(l => `<div class="lin va"><span><b>${pasan(l)}${parte(l) ? " de " + unid(l) : ""}</b> × ${esc(l.descripcion || l.articulo)}${esImporte(l) ? " · " + eur(cobra(l)) : ""}${parte(l) ? `<small>En la orden ${num(de)} ${unid(l) - pasan(l) === 1 ? "se queda 1" : "se quedan " + (unid(l) - pasan(l))}${esImporte(l) ? " · " + eur(l.importe_cobrar - cobra(l)) : ""}</small>` : ""}</span></div>`).join("") + ojos.map(x => `<div class="ojo">⚠ ${x}</div>`).join("");
-  const sePuedeAvisar = arts.length > 0 && de.tienda_id && de.tienda_id === a.tienda_id;
+  const sePuedeAvisar = arts.length > 0 && !!de.tienda_id;
   $("l_avisar").style.display = sePuedeAvisar ? "" : "none"; if (!sePuedeAvisar) $("avisar").checked = false;
 }
 async function guardar() {
-  const { de, a } = O, motivo = $("motivo").value.trim(), otra = de.tienda_id !== a.tienda_id, n = marcadas.size, van = de.lineas.filter(l => marcadas.has(l.linea)), cant = {};
+  const { de, a } = O, motivo = $("motivo").value.trim(), n = marcadas.size, van = de.lineas.filter(l => marcadas.has(l.linea)), cant = {};
   van.filter(parte).forEach(l => { cant[l.linea] = pasan(l); });
   if (!motivo) { alert("Escribe por qué se cambia."); $("motivo").focus(); return; }
-  if (!confirm(`¿Pasar de la orden ${num(de)} a la ${num(a)}?\n\n` + van.map(l => `· ${pasan(l)}${parte(l) ? " de " + unid(l) : ""} × ${l.descripcion || l.articulo || ""}`).join("\n") + (otra ? "\n\nOJO: son de tiendas distintas." : ""))) return;
+  if (!confirm(`¿Pasar de la orden ${num(de)} a la ${num(a)}?\n\n` + van.map(l => `· ${pasan(l)}${parte(l) ? " de " + unid(l) : ""} × ${l.descripcion || l.articulo || ""}`).join("\n"))) return;
   $("guardar").disabled = true;
   try {
-    const { data, error } = await client.rpc("mover_lineas", { p_anyo: de.anyo, p_orden: de.orden, p_lineas: [...marcadas.keys()], p_anyo_a: a.anyo, p_orden_a: a.orden, p_motivo: motivo, p_otra_tienda: otra, p_avisar: $("avisar").checked, p_cantidades: cant });
+    const { data, error } = await client.rpc("mover_lineas", { p_anyo: de.anyo, p_orden: de.orden, p_lineas: [...marcadas.keys()], p_anyo_a: a.anyo, p_orden_a: a.orden, p_motivo: motivo, p_avisar: $("avisar").checked, p_cantidades: cant });
     if (error) { alert("No se ha cambiado nada: " + error.message); return; }
     $("motivo").value = ""; $("avisar").checked = false;
     await Promise.all([abrir("de", de.anyo, de.orden), abrir("a", a.anyo, a.orden)]); ultimos();
