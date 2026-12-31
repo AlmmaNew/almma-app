@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALMMA - Gestión de Incidencias</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="sesion.js?v=20"></script>
-<script src="calendario.js?v=20"></script>
+<script src="sesion.js?v=21"></script>
+<script src="calendario.js?v=21"></script>
 <script src="tiendas_activas.js?v=21"></script>
 <script src="busqueda.js?v=2"></script>
 <script src="imprimir_movil.js?v=20"></script>
 <style>
 
-:root{--primary:#2563eb;--bg:#f5f6fa;--card:#fff;--border:#e2e4eb;--text:#1f2430;--muted:#6b7280;}
+:root{--primary:#1666a3;--bg:#faf6ec;--card:#fff;--border:#e5dccf;--text:#231219;--muted:#54454d;}
 *{box-sizing:border-box;}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);}
 button{background:var(--primary);color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:14px;}
@@ -20,11 +20,11 @@ button:hover{opacity:.9;}
 button.secondary{background:#fff;color:var(--text);border:1px solid var(--border);}
 input,select{padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;}
 
-#menubar{background:#1f2430;color:#e5e7eb;display:flex;align-items:center;padding:0 12px;font-size:13px;position:relative;z-index:20;}
+#menubar{background:#231219;color:#e5e7eb;display:flex;align-items:center;padding:0 12px;font-size:13px;position:relative;z-index:20;}
 #menubar .brand{font-weight:700;color:#fff;padding:10px 16px 10px 0;font-size:15px;}
 .menu-item{position:relative;}
 .menu-item > span{display:block;padding:10px 14px;cursor:pointer;}
-.menu-item:hover > span, .menu-item.abierto > span{background:#374151;}
+.menu-item:hover > span, .menu-item.abierto > span{background:#43333b;}
 .menu-drop{display:none;position:absolute;top:100%;left:0;background:#fff;color:var(--text);min-width:220px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4);border-radius:0 0 8px 8px;overflow:hidden;}
 .menu-item.abierto .menu-drop{display:block;}
 .menu-drop a{display:block;padding:10px 16px;color:var(--text);text-decoration:none;font-size:13px;border-bottom:1px solid var(--border);}
@@ -34,7 +34,7 @@ input,select{padding:8px 10px;border:1px solid var(--border);border-radius:6px;f
 
 
 .barra{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:16px 24px;}
-.campo-mini label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600;}
+.campo-mini label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;font-weight:600;}
 .campo-mini input,.campo-mini select{width:100%;}
 .aviso{padding:0 24px;color:var(--muted);font-size:13px;}
 #lista{padding:0 24px 40px;}
@@ -46,7 +46,7 @@ input,select{padding:8px 10px;border:1px solid var(--border);border-radius:6px;f
 .desc{margin:8px 0;white-space:pre-wrap;}
 .fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
 .fotos figure{margin:0;width:170px;} .fotos img{width:170px;height:130px;object-fit:cover;border-radius:6px;border:1px solid var(--border);}
-.fotos figcaption{font-size:11px;color:var(--muted);margin-top:2px;} .fotos .de-inc img{border:2px solid #dc2626;}
+.fotos figcaption{font-size:13px;color:var(--muted);margin-top:2px;} .fotos .de-inc img{border:2px solid #dc2626;}
 .acc{margin-top:10px;display:flex;gap:8px;} .acc button,.acc a{padding:5px 12px;font-size:13px;} .acc a{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:6px;text-decoration:none;display:inline-flex;align-items:center;}
 #titulo_imp{display:none;padding:0 24px;}
 @media print{
@@ -56,10 +56,11 @@ input,select{padding:8px 10px;border:1px solid var(--border);border-radius:6px;f
 }
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ALMMA"><script src="pwa.js" defer></script>
-<link rel="stylesheet" href="estilo_oficina.css?v=20">
-<script src="filtros.js?v=1"></script><script src="volver.js?v=20" defer></script><script src="menu_oficina.js?v=11" defer></script>
-<script src="fondo_tienda.js?v=6" defer></script>
-<script src="avisos_oficina.js?v=17" defer></script>
+<link rel="stylesheet" href="estilo_oficina.css?v=23">
+<script src="filtros.js?v=2"></script><script src="volver.js?v=21" defer></script><script src="menu_oficina.js?v=12" defer></script>
+<script src="fondo_tienda.js?v=8" defer></script>
+<script src="avisos_oficina.js?v=19" defer></script>
+<link rel="stylesheet" href="marca.css?v=4">
 </head>
 <body>
 
