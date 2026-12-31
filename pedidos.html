@@ -2070,7 +2070,7 @@ async function abrirPanel(orden, leida) {
   pedidoActivo = { anyo: o.anyo, orden: o.orden };
   facturasPed = [];
   pintarCambiosTiendaFicha(o.anyo, o.orden);   // recuadro rojo si una tienda la cambió estando agendada (SQL 147)
-  fichaTocada = false;
+  olvidarTocadas(); antesDe = new WeakMap();
   pintarNoMontado(o);   // 🚪 no montado por causa del cliente (SQL 225)
   pintarAnulada(o);   // 🚫 quién la anuló, cuándo y por qué (SQL 201)
   pintarDevolucionesFicha(o);
@@ -2220,11 +2220,32 @@ function cerrarFicha() {
   if (suya && window.almmaEsVentana && almmaEsVentana()) almmaCerrarVentana();
 }
 // algo escrito en la ficha sin grabar: volver.js no reutiliza entonces esta ventana para otra orden
-let fichaTocada = false;
+/* ¿Hay algo sin grabar? (31-12-2026: avisaba aunque ya estuviera todo guardado; la marca solo la quitaba «Grabar cambios».)
+   De cada casilla tocada se recuerda lo que tenía antes, y cuenta solo si ahora es distinta. No cuentan las que ya no están en la ficha ni las de una caja
+   cerrada (línea guardada o cancelada, corrección…). Lo que se vacía al guardarse (chat, llamadas, fotos…) vuelve a estar como al principio.
+   Al guardar: const listo = alGrabar(filtro) ANTES de enviar y listo() si ha ido bien; así, lo escrito mientras se guardaba sigue contando. */
+const tocadas = new Map();      // casilla → lo que hay guardado
+let antesDe = new WeakMap();    // casilla → lo que tenía al entrar en ella
+const SIN_CONTAR = ["ch_tiempo_total", "fm_categoria", "llamada_canal", "doc_visible_montador"];   // se guarda solo al elegir, o solo acompaña a otra cosa
+const valorDe = e => e.type === "checkbox" || e.type === "radio" ? e.checked : e.value.trim();
+const cajaCerrada = e => { if (e.id.startsWith("ch_")) return false; for (let x = e; x && x.id !== "panel_detalle"; x = x.parentElement) if (x.style.display === "none") return true; return false; };
+const haySinGrabar = () => !!pedidoActivo && [...tocadas].some(([e, v]) => e.isConnected && valorDe(e) !== v && !cajaCerrada(e));
+const olvidarTocadas = caja => { for (const e of tocadas.keys()) if (!caja || caja.contains(e)) tocadas.delete(e); };
+const alGrabar = filtro => { const f = [...tocadas.keys()].filter(filtro).map(e => [e, valorDe(e)]); return () => f.forEach(([e, v]) => { if (tocadas.has(e)) tocadas.set(e, v); }); };
+const deLaBase = (...ids) => ids.forEach(id => { const e = document.getElementById(id); antesDe.delete(e); tocadas.delete(e); });   // recién leído de la base de datos
+const deCabecera = e => (e.id.startsWith("ch_") && e.id !== "ch_observaciones") || !!e.closest("#ch_montadores");   // lo que guarda «Grabar cambios»
+document.addEventListener("DOMContentLoaded", () => {
+  const p = document.getElementById("panel_detalle"), casilla = e => e.target.matches && e.target.matches("input,select,textarea");
+  ["focusin", "beforeinput"].forEach(t => p.addEventListener(t, e => { if (casilla(e) && (t === "focusin" || !antesDe.has(e.target))) antesDe.set(e.target, valorDe(e.target)); }, true));
+  ["input", "change"].forEach(t => p.addEventListener(t, e => {
+    const x = e.target; if (!casilla(e) || SIN_CONTAR.includes(x.id) || tocadas.has(x)) return;
+    // si no se sabe lo que tenía (null), cuenta como cambiada: mejor un aviso de más que perder algo
+    tocadas.set(x, x.type === "checkbox" ? !x.checked : x.type === "file" ? "" : antesDe.has(x) ? antesDe.get(x) : null);
+  }));
+});
 // dentro de la media pantalla (lado.js y la Agenda) no hay bandeja de avisos propia: se refresca la de la pantalla de fuera
 if (window.top !== window) window.refrescarAvisos = () => { try { if (window.parent.refrescarAvisos) window.parent.refrescarAvisos(); } catch (e) {} };
-window.almmaSinGrabar = () => !!pedidoActivo && fichaTocada;
-document.addEventListener("DOMContentLoaded", () => ["input", "change"].forEach(t => document.getElementById("panel_detalle").addEventListener(t, () => fichaTocada = true)));
+window.almmaSinGrabar = haySinGrabar;
 
 /* 🚪 Montaje no hecho por causa del cliente (SQL 225): no es una incidencia. La firma queda bloqueada hasta quitar la marca o darle otro día */
 function pintarNoMontado(o) {
@@ -2237,7 +2258,7 @@ function pintarNoMontado(o) {
 }
 async function accionNoMontado(fn, pregunta, hecho) {
   const { anyo, orden } = pedidoActivo;
-  if (!confirm((fichaTocada ? "⚠ Hay cambios sin grabar en la ficha: se perderán.\n\n" : "") + pregunta)) return;
+  if (!confirm((haySinGrabar() ? "⚠ Hay cambios sin grabar en la ficha: se perderán.\n\n" : "") + pregunta)) return;
   const { error } = await client.rpc(fn, { p_anyo: anyo, p_orden: orden });
   if (error) { alert("No se ha podido: " + error.message); return; }
   cargarPedidos(); refrescarAvisos();
@@ -2372,6 +2393,7 @@ function bloquearMontaje(o) {
   document.getElementById("ch_fecha_montaje").value = fechaInput(o.fecha_montaje);
   document.getElementById("ch_hora_montaje").value = horaInput(o.fecha_montaje);
   marcarFechaVacia("ch_fecha_montaje");
+  deLaBase("ch_fecha_montaje", "ch_hora_montaje");
   document.getElementById("caja_corregir").style.display = "none";
   pintarBloqueoMontaje(!!o.fecha_montaje);
   cargarCorrecciones(o);
@@ -2446,6 +2468,7 @@ async function guardarCabecera() {
     alert("La fecha del montaje realizado no puede ser futura. Para un montaje que aún no se ha hecho, usa «Fecha prevista de montaje».\n\nNo se ha grabado nada.");
     return;
   }
+  const listo = alGrabar(deCabecera);
   const valores = {
     tienda_id: document.getElementById("ch_tienda").value || null,
     dependiente_id: document.getElementById("ch_dependiente").value || null,
@@ -2489,7 +2512,7 @@ async function guardarCabecera() {
     pintarNoMontado(ordNueva);
     pintarLimite(ordNueva);
   }
-  fichaTocada = false;
+  listo();
   cargarPedidos();
   refrescarAvisos();   // si se ha cambiado la tienda, la base de datos deja un aviso (SQL 194)
   pintarCambiosTiendaFicha(pedidoActivo.anyo, pedidoActivo.orden);
@@ -3256,6 +3279,7 @@ async function trasCambioReserva() {
   marcarFechaVacia("ch_fecha_prev_montaje");
   document.getElementById("ch_horamont").value = data.horamont || "";
   document.getElementById("ch_estado").value = data.estado;
+  deLaBase("ch_fecha_prev_montaje", "ch_horamont", "ch_estado");
   await Promise.all([pintarMontadores(pedidoActivo), cargarEquipoFicha(o, aperturaPanel)]);
   if (pedidoActivo && pedidoActivo.anyo === o.anyo && pedidoActivo.orden === o.orden) pintarResumenOrden(pedidoActivo);
 }
@@ -3302,10 +3326,12 @@ async function guardarMontadores() {
 
 async function guardarObservaciones() {
   if (!pedidoActivo) return;
+  const listo = alGrabar(e => e.id === "ch_observaciones");
   const observaciones = document.getElementById("ch_observaciones").value.trim() || null;
   const { error } = await client.from("ordenes").update({ observaciones })
     .eq("anyo", pedidoActivo.anyo).eq("orden", pedidoActivo.orden);
   if (error) { alert("No se pudo guardar: " + error.message); return; }
+  listo();
   await cargarHistorial(pedidoActivo);
   alert("Observaciones guardadas.");
 }
@@ -3734,7 +3760,7 @@ async function marcarRecibida(linea, recibida) {
   if (error) { alert("No se pudo actualizar: " + error.message); return; }
   await cargarLineas();
   const { data: ord } = await client.from("ordenes").select("estado").eq("anyo", pedidoActivo.anyo).eq("orden", pedidoActivo.orden).maybeSingle();
-  if (ord) document.getElementById("ch_estado").value = ord.estado;
+  if (ord) { document.getElementById("ch_estado").value = ord.estado; deLaBase("ch_estado"); }
   cargarPedidos();
 }
 
@@ -3902,6 +3928,7 @@ async function editarLinea(linea) {
 }
 
 function mostrarNuevaLinea(mostrar) {
+  olvidarTocadas(document.getElementById("caja_nueva_linea"));   // se abre recién rellenada, o se cierra guardada o cancelada
   if (!mostrar || lineaEditando === null) {
     document.getElementById("ln_titulo").textContent = "Nueva línea";
     document.getElementById("ln_btn_guardar").textContent = "+ Añadir línea";
@@ -4052,7 +4079,7 @@ async function confirmarTraspaso() {
                          : "\n\n📦 Mercancía pendiente: las líneas están sin recibir. Saldrá en Planificar cuando se reciban en Entradas Almacén.") +
     "\nQueda enlazada en el Historial.");
   const { data: ord } = await client.from("ordenes").select("estado, pendiente_facturar").eq("anyo", pedidoActivo.anyo).eq("orden", pedidoActivo.orden).maybeSingle();
-  if (ord) { document.getElementById("ch_estado").value = ord.estado; document.getElementById("ch_pendiente_facturar").checked = !!ord.pendiente_facturar; }
+  if (ord) { document.getElementById("ch_estado").value = ord.estado; document.getElementById("ch_pendiente_facturar").checked = !!ord.pendiente_facturar; deLaBase("ch_estado", "ch_pendiente_facturar"); }
   cargarPedidos();
   await cargarLineas();
   await cargarHistorial({ anyo: pedidoActivo.anyo, orden: pedidoActivo.orden });
@@ -4164,6 +4191,7 @@ async function crearIncidencia(avisarTienda) {
   await cargarIncidencias();
   cargarHistorial(pedidoActivo);
   document.getElementById("ch_estado").value = "incidencia";
+  deLaBase("ch_estado");
   cargarPedidos();
 
   if (avisarTienda) {
