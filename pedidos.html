@@ -2071,6 +2071,7 @@ async function abrirPanel(orden, leida) {
   facturasPed = [];
   pintarCambiosTiendaFicha(o.anyo, o.orden);   // recuadro rojo si una tienda la cambió estando agendada (SQL 147)
   olvidarTocadas(); antesDe = new WeakMap();
+  cambiarBorradores(o.anyo, o.orden);
   pintarNoMontado(o);   // 🚪 no montado por causa del cliente (SQL 225)
   pintarAnulada(o);   // 🚫 quién la anuló, cuándo y por qué (SQL 201)
   pintarDevolucionesFicha(o);
@@ -2246,6 +2247,31 @@ document.addEventListener("DOMContentLoaded", () => {
 // dentro de la media pantalla (lado.js y la Agenda) no hay bandeja de avisos propia: se refresca la de la pantalla de fuera
 if (window.top !== window) window.refrescarAvisos = () => { try { if (window.parent.refrescarAvisos) window.parent.refrescarAvisos(); } catch (e) {} };
 window.almmaSinGrabar = haySinGrabar;
+
+/* Lo escrito a medias (chat, llamada, incidencia, comentario de las fotos) es de SU orden (31-12-2026: se quedaba puesto al abrir otra y se podía mandar a la que no era).
+   Al abrir otra orden se aparta y, al volver a la primera, sale otra vez. Solo dura mientras la página esté abierta. */
+const A_MEDIAS = ["chat_texto", "llamada_notas", "inc_tipo", "inc_descripcion", "fm_comentario"];
+const borradores = new Map();   // «año/orden» → { casilla: texto }
+let casillasDe = "";            // de qué orden es lo que hay ahora en esas casillas
+const esLaFicha = (anyo, orden) => !!pedidoActivo && pedidoActivo.anyo === anyo && pedidoActivo.orden === orden;
+function cambiarBorradores(anyo, orden) {
+  const nueva = anyo + "/" + orden, cas = A_MEDIAS.map(id => document.getElementById(id));
+  if (casillasDe !== nueva) {
+    if (casillasDe) borradores.set(casillasDe, Object.fromEntries(cas.map(e => [e.id, e.value])));
+    const b = borradores.get(nueva) || {}; borradores.delete(nueva);
+    cas.forEach(e => { e.value = b[e.id] || ""; });
+    casillasDe = nueva;
+    document.getElementById("doc_archivo").value = ""; document.getElementById("doc_visible_montador").checked = false;   // ficheros elegidos sin subir
+    document.getElementById("chat_lista").innerHTML = '<div class="muted">Cargando…</div>';
+    mostrarNuevaLinea(false); limpiarFormularioLinea();   // la línea a medias tampoco pasa a la otra orden
+  }
+  cas.forEach(e => { if (e.value.trim()) tocadas.set(e, ""); });   // lo que sigue a medias, sigue avisando
+}
+// ya enviado: se vacía su casilla (salvo que se haya escrito otra cosa), aunque mientras tanto se haya abierto otra orden
+function vaciarEnviado(anyo, orden, id, texto) {
+  const k = anyo + "/" + orden, e = document.getElementById(id), b = borradores.get(k);
+  if (casillasDe === k) { if (e.value.trim() === texto) e.value = ""; } else if (b && (b[id] || "").trim() === texto) b[id] = "";
+}
 
 /* 🚪 Montaje no hecho por causa del cliente (SQL 225): no es una incidencia. La firma queda bloqueada hasta quitar la marca o darle otro día */
 function pintarNoMontado(o) {
@@ -3393,7 +3419,7 @@ async function subirFotosMontaje(input) {
   }
   boton.disabled = false; window.removeEventListener("beforeunload", noCerrar);
   av.textContent = (bien ? `✔ Subido a la orden ${anyo}/${orden}: ${bien} ${bien === 1 ? "archivo" : "archivos"}.` : "No se ha subido nada.");
-  if (bien) document.getElementById("fm_comentario").value = "";
+  if (bien) vaciarEnviado(anyo, orden, "fm_comentario", comentario);
   if (pedidoActivo && pedidoActivo.anyo === anyo && pedidoActivo.orden === orden) await cargarDetallesMontaje();
   if (fallos.length) alert("No se ha podido subir:\n\n" + fallos.join("\n"));
 }
@@ -4179,24 +4205,27 @@ async function crearIncidencia(avisarTienda) {
   const tipo = document.getElementById("inc_tipo").value.trim();
   const descripcion = document.getElementById("inc_descripcion").value.trim();
   if (!descripcion) { alert("Describe la incidencia."); return; }
+  const { anyo, orden } = pedidoActivo;   // la orden de ahora: si se abre otra mientras se guarda, el aviso sigue yendo a esta
 
   const { error } = await client.from("incidencias").insert({
-    anyo: pedidoActivo.anyo, orden: pedidoActivo.orden,
+    anyo, orden,
     tipo: tipo || null, descripcion, creado_por: staffUserId,
   });
   if (error) { alert("No se pudo registrar: " + error.message); return; }
 
-  document.getElementById("inc_tipo").value = "";
-  document.getElementById("inc_descripcion").value = "";
-  await cargarIncidencias();
-  cargarHistorial(pedidoActivo);
-  document.getElementById("ch_estado").value = "incidencia";
-  deLaBase("ch_estado");
+  vaciarEnviado(anyo, orden, "inc_tipo", tipo);
+  vaciarEnviado(anyo, orden, "inc_descripcion", descripcion);
+  if (esLaFicha(anyo, orden)) {
+    document.getElementById("ch_estado").value = "incidencia";
+    deLaBase("ch_estado");
+    cargarHistorial(pedidoActivo);
+    await cargarIncidencias();
+  }
   cargarPedidos();
 
   if (avisarTienda) {
     const texto = `⚠️ Incidencia registrada${tipo ? " (" + tipo + ")" : ""}: ${descripcion}`.slice(0, 2000);
-    const { error: errChat } = await client.from("mensajes_orden").insert({ anyo: pedidoActivo.anyo, orden: pedidoActivo.orden, texto });
+    const { error: errChat } = await client.from("mensajes_orden").insert({ anyo, orden, texto });
     if (errChat) alert("La incidencia se registró, pero no se pudo avisar a la tienda: " + errChat.message);
     else alert("Incidencia registrada y aviso enviado a la tienda en el chat de la orden.");
   }
@@ -4322,6 +4351,7 @@ async function avisarTiendaCompleta() {
 // --- chat de la orden (migracion/60_chat_de_la_orden.sql) ---
 async function cargarChat(anyo, orden, soy) {
   const { data } = await client.from("mensajes_orden").select("id, autor_tipo, autor_nombre, texto, creado_en").eq("anyo", anyo).eq("orden", orden).order("creado_en");
+  if (!esLaFicha(anyo, orden)) return;   // ya se ha abierto otra orden: ni se pinta aquí ni se da por leído
   const cont = document.getElementById("chat_lista");
   cont.innerHTML = chatClaro(data, soy) || '<div class="muted">Aún no hay mensajes. Escribe el primero.</div>';
   cont.scrollTop = cont.scrollHeight;
@@ -4337,7 +4367,7 @@ async function enviarChat(anyo, orden, soy) {
   if (!texto) return;
   const { error } = await client.from("mensajes_orden").insert({ anyo, orden, texto });
   if (error) { alert("No se pudo enviar: " + error.message); return; }
-  ta.value = ""; await cargarChat(anyo, orden, soy);
+  vaciarEnviado(anyo, orden, "chat_texto", texto); await cargarChat(anyo, orden, soy);
 }
 
 let conMensaje = new Set();
@@ -4441,14 +4471,15 @@ async function registrarLlamada() {
   const canal = document.getElementById("llamada_canal").value;
   const notas = document.getElementById("llamada_notas").value.trim();
   if (!notas) { alert("Describe brevemente el contacto."); return; }
+  const { anyo, orden } = pedidoActivo;
 
   const { error } = await client.from("llamadas_orden").insert({
-    anyo: pedidoActivo.anyo, orden: pedidoActivo.orden, canal, notas, creado_por: staffUserId,
+    anyo, orden, canal, notas, creado_por: staffUserId,
   });
   if (error) { alert("No se pudo registrar: " + error.message); return; }
 
-  document.getElementById("llamada_notas").value = "";
-  await cargarLlamadas();
+  vaciarEnviado(anyo, orden, "llamada_notas", notas);
+  if (esLaFicha(anyo, orden)) await cargarLlamadas();
 }
 
 comprobarSesion();
