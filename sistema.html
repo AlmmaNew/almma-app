@@ -6,7 +6,7 @@
 <title>ALMMA - Sistema</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="sesion.js?v=20"></script>
-<script src="tiendas_activas.js?v=20"></script>
+<script src="tiendas_activas.js?v=21"></script>
 <script src="busqueda.js?v=2"></script>
 <link href="https://cdn.jsdelivr.net/npm/tabulator-tables@5.6.1/dist/css/tabulator.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tabulator-tables@5.6.1/dist/js/tabulator.min.js"></script>
@@ -693,8 +693,7 @@ async function guardarRegistro() {
     ({ error } = await client.from(cfg.tabla).insert(valores));
   }
   if (error) { alert("No se pudo guardar: " + error.message); return; }
-  if (!registroActivo && catalogoActivo === "tiendas") {   // tienda nueva: se olvida la lista recordada (30 min) para que salga al momento
-    try { sessionStorage.removeItem("almma_tiendas_activas_v2"); } catch (e) {}
+  if (!registroActivo && catalogoActivo === "tiendas") {   // tienda nueva: se vuelven a pedir las listas de esta pantalla
     tiendasCache = null; tiendasNombres = []; tiendasArticulosListas = false;
   }
   cerrarPanel();
