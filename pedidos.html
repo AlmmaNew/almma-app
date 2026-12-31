@@ -59,7 +59,7 @@ input,select,textarea{padding:8px 10px;border:1px solid var(--border);border-rad
 
 #overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.15);z-index:30;}
 #panel_detalle{display:none;position:fixed;top:0;right:0;bottom:0;width:min(1000px,100vw);background:var(--card);border-left:1px solid var(--border);box-shadow:-10px 0 30px -20px rgba(0,0,0,.3);z-index:31;flex-direction:column;}
-/* Visor de tarifa: ocupa el hueco a la izquierda de la orden (solo si cabe; en pantallas estrechas se ve encima) */
+/* Visor de tarifa del móvil, encima de la orden. Con sitio, la tarifa sale en la mitad izquierda: mostrarIzq() */
 #visor_tarifa{display:none;position:fixed;top:0;left:0;bottom:0;right:min(1000px,100vw);background:var(--card);z-index:32;flex-direction:column;border-right:1px solid var(--border);}
 #visor_tarifa .vt-head{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);}
 #visor_tarifa .spacer{flex:1;}
@@ -2187,7 +2187,6 @@ async function abrirPanel(orden, leida) {
 async function verTarifa() {
   if (document.getElementById("ln_tipo").value === "4" && await prepararTarifaLinea()) {
     verTarifaDe(0);
-    document.getElementById("visor_tarifa").style.display = "flex";
     return;
   }
   const tiendaId = document.getElementById("ch_tienda").value;
@@ -2198,18 +2197,22 @@ async function verTarifa() {
   const { data: t } = await client.from("tarifas").select("nombre, archivo").eq("id", asig.tarifa_id).single();
   const { data: f, error: e2 } = await client.storage.from("tarifas").createSignedUrl(t.archivo, 3600);
   if (e2) { alert(e2.message); return; }
+  if (cabeIzq()) return mostrarIzq({ url: f.signedUrl, titulo: "Tarifa: " + t.nombre, tipo: "pagina", clase: "tarifa" });
   document.getElementById("vt_titulo").textContent = "Tarifa: " + t.nombre;
   document.getElementById("vt_frame").src = f.signedUrl;
   document.getElementById("visor_tarifa").style.display = "flex";
 }
 // con varias tarifas (muebles, descanso, cocinas), un botón arriba para cada una
 function verTarifaDe(i) {
-  const ts = tarifaLinea.tarifas;
+  const ts = tarifaLinea.tarifas, url = "tarifas.html?solo=1&ver=" + encodeURIComponent(ts[i].id);
+  if (cabeIzq()) return mostrarIzq({ url, titulo: "Tarifa: " + ts[i].nombre, tipo: "pagina", clase: "tarifa", opciones: ts.length > 1 ? ts.map((t, j) => ({ nombre: t.nombre, activa: j === i, abrir: () => verTarifaDe(j) })) : [] });
   document.getElementById("vt_titulo").innerHTML = ts.length === 1 ? "Tarifa: " + escMont(ts[0].nombre)
     : "Tarifas: " + ts.map((t, j) => `<button class="${j === i ? "" : "secondary "}btn-mini" onclick="verTarifaDe(${j})">${escMont(t.nombre)}</button>`).join(" ");
-  document.getElementById("vt_frame").src = "tarifas.html?solo=1&ver=" + encodeURIComponent(ts[i].id);
+  document.getElementById("vt_frame").src = url;
+  document.getElementById("visor_tarifa").style.display = "flex";
 }
 function cerrarTarifa() {
+  if (izq && izq.clase === "tarifa") cerrarIzq();
   document.getElementById("visor_tarifa").style.display = "none";
   document.getElementById("vt_frame").removeAttribute("src");
 }
@@ -2257,6 +2260,7 @@ const esLaFicha = (anyo, orden) => !!pedidoActivo && pedidoActivo.anyo === anyo 
 function cambiarBorradores(anyo, orden) {
   const nueva = anyo + "/" + orden, cas = A_MEDIAS.map(id => document.getElementById(id));
   if (casillasDe !== nueva) {
+    cerrarIzq();   // lo que se veía al lado era de la otra
     if (casillasDe) borradores.set(casillasDe, Object.fromEntries(cas.map(e => [e.id, e.value])));
     const b = borradores.get(nueva) || {}; borradores.delete(nueva);
     cas.forEach(e => { e.value = b[e.id] || ""; });
@@ -2296,7 +2300,7 @@ const quitarNoMontado = () => accionNoMontado("quitar_no_montado", "¿Quitar la 
 
 let paginaEn = 0;   // al cerrar la ficha, la página de detrás vuelve a donde estaba (se movía al bajar en la ficha y el menú quedaba escondido)
 function cerrarPanel() {
-  cerrarTarifa();
+  cerrarTarifa(); cerrarIzq();
   if (document.getElementById("panel_detalle").style.display === "flex") scrollTo(0, paginaEn);
   document.getElementById("panel_detalle").style.display = "none";
   document.getElementById("overlay").style.display = "none";
@@ -3558,9 +3562,13 @@ async function borrarDocumentoOrden(id, ruta) {
 }
 
 async function verFotoMontaje(path) {
+  if (!pedidoActivo) return;
+  const { anyo, orden } = pedidoActivo;
   const { data, error } = await client.storage.from("ordenes-adjuntos").createSignedUrl(path, 300);
   if (error) { alert("No se pudo abrir la foto: " + error.message); return; }
-  abrirNueva(data.signedUrl);
+  if (!esLaFicha(anyo, orden)) return;
+  const tipo = /\.pdf$/i.test(path) ? "pagina" : esRutaVideo(path) ? "video" : "foto";
+  mostrarIzq({ url: data.signedUrl, tipo, titulo: (path.includes("/documentos/") || tipo === "pagina" ? "Documento" : tipo === "video" ? "Vídeo" : "Foto") + " · Orden " + anyo + "/" + orden });
 }
 
 // --- lineas ---
@@ -3748,7 +3756,7 @@ function abrirAlbaranSalida() {
 function generarAlbaranSalida() {
   const sel = [...document.querySelectorAll(".chk-alb-salida:checked")].map(c => c.value);
   if (!sel.length) { alert("Marca al menos una línea."); return; }
-  abrirNueva(`albaran_salida.html?anyo=${pedidoActivo.anyo}&orden=${pedidoActivo.orden}&lineas=${sel.join(",")}`);
+  mostrarIzq({ url: `albaran_salida.html?anyo=${pedidoActivo.anyo}&orden=${pedidoActivo.orden}&lineas=${sel.join(",")}`, titulo: "Albarán de salida · Orden " + pedidoActivo.anyo + "/" + pedidoActivo.orden, tipo: "pagina" });
 }
 
 function textoQuienAlbaran(v) {
@@ -3759,12 +3767,77 @@ function textoQuienAlbaran(v) {
   return partes.length ? `<div class="meta" style="font-size:11px;margin-top:3px;">${partes.join(" · ")}</div>` : "";
 }
 
+/* Lo que se consulta desde la orden (albarán de fábrica, tarifa, documentos, fotos, facturas, albaranes e instrucciones) sale en la mitad izquierda, con la
+   orden a la vista a la derecha (31-12-2026, petición de Arturo: se abría encima). Se pinta en la pantalla de fuera si la ficha está al lado (lado.js o la Agenda).
+   Con menos de 800 px no caben las dos: se abre como antes. Se cierra con ✕ o Esc, y solo al cerrar la orden o abrir otra.
+   mostrarIzq({ url, titulo, tipo: "foto" | "video" | "pagina", clase, opciones: [{ nombre, activa, abrir }] }) */
+let izq = null;   // { cerrar, clase }
+function fueraDeLaFicha() { try { return window.top.document ? window.top : window; } catch (e) { return window; } }
+const cabeIzq = () => fueraDeLaFicha().innerWidth >= 800;
+function cerrarIzq() { if (izq) { const c = izq.cerrar; izq = null; c(); } }
+function mostrarIzq({ url, titulo, tipo, clase, opciones }) {
+  const aparte = () => abrirNueva(url.replace("&ver=1", ""));
+  if (!cabeIzq()) return void aparte();
+  const w = fueraDeLaFicha(), d = w.document;
+  cerrarIzq();
+  if (d.body.classList.contains("lado-todo")) { if (w.ladoTodo) w.ladoTodo(false); else if (w.almmaLado) w.almmaLado.todo(false); }   // la orden, a su mitad
+  const c = d.createElement("section"); c.id = "doc_izq"; c.setAttribute("aria-label", titulo);
+  c.innerHTML = `<style>
+#doc_izq{position:fixed;inset:0 50vw 0 0;z-index:99989;display:flex;flex-direction:column;background:#2b2f3a;font:16px/1.3 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#doc_izq .vb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:#1d1a12;color:#fff} #doc_izq .vb b{flex:1;min-width:120px}
+#doc_izq .vb button{font-family:inherit;font-size:15px;font-weight:600;min-height:40px;padding:6px 14px;margin:0;border:0;border-radius:10px;background:#fff;color:#1d1a12;cursor:pointer} #doc_izq .vb button:hover,#doc_izq .vb button.si{background:#ffd23f}
+#doc_izq .im{flex:1;overflow:auto;min-height:0;padding:10px;color:#fff} #doc_izq canvas{display:block;width:100%;background:#fff;cursor:zoom-in} #doc_izq .gr canvas{width:220%;cursor:zoom-out}
+#doc_izq .im.pg{padding:0;display:flex} #doc_izq iframe{flex:1;border:0;width:100%;background:#fff} #doc_izq video{width:100%;max-height:100%}
+html.con-izq #panel_detalle{width:50vw!important}
+@media print{#doc_izq{display:none!important}}</style>
+<div class="vb"><b></b><button type="button" class="gi" title="Girar">⟳ Girar</button><button type="button" class="zo">🔍 Ampliar</button><button type="button" class="ap">↗ Aparte</button><button type="button" class="ce">✕ Cerrar</button></div><div class="im">Abriendo…</div>`;
+  const caja = c.querySelector(".im"), boton = s => c.querySelector(s), docs = [...new Set([d, document])];
+  // Esc cierra primero esto y deja la orden abierta
+  const esc = e => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); cerrarIzq(); } };
+  boton("b").textContent = titulo; boton(".ap").onclick = aparte; boton(".ce").onclick = cerrarIzq;
+  (opciones || []).forEach(o => { const b = d.createElement("button"); b.type = "button"; b.textContent = o.nombre; if (o.activa) b.className = "si"; b.onclick = o.abrir; boton(".vb").insertBefore(b, boton(".gi")); });
+  if (tipo === "foto") {
+    const foto = new w.Image(); let giro = 0;
+    const ampliar = () => { boton(".zo").textContent = caja.classList.toggle("gr") ? "🔍 Reducir" : "🔍 Ampliar"; };
+    const pintar = () => {
+      const cv = d.createElement("canvas"), x = cv.getContext("2d"), a = foto.naturalWidth, h = foto.naturalHeight, tumbada = giro % 2;
+      cv.width = tumbada ? h : a; cv.height = tumbada ? a : h;
+      x.translate(cv.width / 2, cv.height / 2); x.rotate(giro * Math.PI / 2); x.drawImage(foto, -a / 2, -h / 2);
+      cv.onclick = ampliar; caja.replaceChildren(cv);
+    };
+    foto.onload = pintar; foto.onerror = () => { caja.textContent = "No se ha podido ver aquí. Prueba con «Aparte»."; }; foto.src = url;
+    boton(".gi").onclick = () => { if (foto.naturalWidth) { giro = (giro + 1) % 4; pintar(); } }; boton(".zo").onclick = ampliar;
+  } else {
+    boton(".gi").remove(); boton(".zo").remove();
+    const f = d.createElement(tipo === "video" ? "video" : "iframe"); f.title = titulo;
+    if (tipo === "video") f.controls = true;
+    else { caja.classList.add("pg"); f.onload = () => { try {   // las pantallas de ALMMA, sin su menú ni su «Volver» ni su «Cerrar»
+      const p = f.contentDocument, s = p.createElement("style"); s.textContent = '#menubar,#toolbar,#btn_volver_comun,#franja_volver,button[onclick*="window.close"]{display:none!important}'; p.head.appendChild(s);
+      p.addEventListener("keydown", e => { if (!e.defaultPrevented) esc(e); });
+    } catch (e) {} }; }
+    f.src = url; caja.replaceChildren(f);
+  }
+  docs.forEach(x => x.addEventListener("keydown", esc, true));
+  const estrecha = () => { if (!cabeIzq()) cerrarIzq(); }; w.addEventListener("resize", estrecha);
+  if (w === window) document.documentElement.classList.add("con-izq");
+  d.body.appendChild(c);
+  izq = { clase, cerrar() { c.remove(); docs.forEach(x => x.removeEventListener("keydown", esc, true)); w.removeEventListener("resize", estrecha); document.documentElement.classList.remove("con-izq"); } };
+}
+addEventListener("pagehide", cerrarIzq);   // la Agenda quita la ficha entera al cerrarla
+// enlaces de la ficha a facturas, albaranes de devolución e instrucciones (con Ctrl, pestaña aparte)
+document.addEventListener("DOMContentLoaded", () => document.getElementById("panel_detalle").addEventListener("click", e => {
+  const a = e.target.closest("a[href]"), h = a && a.getAttribute("href"); if (!h || !cabeIzq() || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const t = /^factura_imprimir\.html/.test(h) ? "Factura " : /^devolucion_albaran\.html/.test(h) ? "Devolución " : /^instrucciones\.html/.test(h) ? "Instrucciones · " : ""; if (!t) return;
+  e.preventDefault(); mostrarIzq({ url: h + (t === "Factura " ? "&ver=1" : ""), titulo: t + a.textContent.trim(), tipo: "pagina" });
+}));
+
 async function verAlbaranTransportista(linea) {
   const ruta = ((window._albPorLinea || {})[linea] || {}).archivo;
-  if (!ruta) return;
+  if (!ruta || !pedidoActivo) return;
+  const { anyo, orden } = pedidoActivo;
   const { data, error } = await client.storage.from("albaranes").createSignedUrl(ruta, 300);
   if (error) { alert("No se pudo abrir el albarán: " + error.message); return; }
-  abrirNueva(data.signedUrl);
+  if (esLaFicha(anyo, orden)) mostrarIzq({ url: data.signedUrl, titulo: "Albarán de fábrica · Orden " + anyo + "/" + orden + " · línea " + linea, tipo: "foto" });
 }
 
 async function editarUbicacion(linea, actual) {
