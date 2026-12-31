@@ -693,6 +693,10 @@ async function guardarRegistro() {
     ({ error } = await client.from(cfg.tabla).insert(valores));
   }
   if (error) { alert("No se pudo guardar: " + error.message); return; }
+  if (!registroActivo && catalogoActivo === "tiendas") {   // tienda nueva: se olvida la lista recordada (30 min) para que salga al momento
+    try { sessionStorage.removeItem("almma_tiendas_activas_v2"); } catch (e) {}
+    tiendasCache = null; tiendasNombres = []; tiendasArticulosListas = false;
+  }
   cerrarPanel();
   let textoFinal = codigoAsignado !== null ? `${cfg.titulo}: creado con el código ${codigoAsignado}.` : "";
   if (origenCopia && codigoAsignado !== null) {
