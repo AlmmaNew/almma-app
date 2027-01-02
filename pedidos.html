@@ -266,7 +266,7 @@ body.con-lado #avisos_oficina,body.con-lado .leyenda-listado,body.con-lado #mn .
 <script>/* dentro de la media pantalla (lado.js): solo la ficha, sin buscador ni lista */ window.soloFicha = window.top !== window && new URLSearchParams(location.search).has("lado"); if (soloFicha) document.documentElement.classList.add("solo-ficha");</script>
 <script src="filtros.js?v=3"></script><script src="volver.js?v=21" defer></script><script src="menu_oficina.js?v=16" defer></script>
 <script src="fondo_tienda.js?v=8" defer></script>
-<script src="avisos_oficina.js?v=21" defer></script>
+<script src="avisos_oficina.js?v=22" defer></script>
 <link rel="stylesheet" href="marca.css?v=5">
 </head>
 <body>
@@ -499,7 +499,7 @@ body.con-lado #avisos_oficina,body.con-lado .leyenda-listado,body.con-lado #mn .
       </div>
       <div class="campo">
         <label for="no_limite">⏰ Fecha límite de entrega</label>
-        <input id="no_limite" type="date">
+        <input id="no_limite" type="date" onfocus="this.min = hoyMadrid()">
       </div>
     </div>
     <button onclick="crearNuevaOrden()">Crear</button>
@@ -1317,7 +1317,7 @@ async function leerPdfNuevaOrden() {
     poner("no_localidad_cli", data.localidad_cli);
     poner("no_num_pedido", data.num_pedido);
     const avisosTienda = await elegirTiendaYVendedorDesdePdf(data);
-    poner("no_total", data.importe_total && String(data.importe_total).replace(".", ",")); poner("no_cuenta", data.entrega_a_cuenta != null && String(data.entrega_a_cuenta).replace(".", ",")); poner("no_limite", data.fecha_entrega);
+    poner("no_total", data.importe_total && String(data.importe_total).replace(".", ",")); poner("no_cuenta", data.entrega_a_cuenta != null && String(data.entrega_a_cuenta).replace(".", ",")); poner("no_limite", data.fecha_entrega >= hoyMadrid() ? data.fecha_entrega : null);
     lineasPdfNuevaOrden = (data.lineas || []).map(l => ({ descripcion: l.descripcion, cantidad: l.cantidad || 1, fabricante: l.fabricante || null }));
     pintarLineasPdfNuevaOrden();
     pdfNuevaOrden = archivo;
@@ -1550,10 +1550,12 @@ async function crearNuevaOrden() {
 }
 
 // Precio de venta, entrega a cuenta, quién cobra el resto y fecha límite de la orden nueva (SQL 231)
+const hoyMadrid = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
 function leerDatosVenta() {
   const v = id => document.getElementById(id).value.trim(), t = v("no_total") ? numeroEs(v("no_total")) : 0, c = v("no_cuenta") ? numeroEs(v("no_cuenta")) : 0, cobra = v("no_cobra");
   if (!(t >= 0) || !(c >= 0)) return { error: "Los importes solo pueden llevar números, por ejemplo 1.250,50." };
   if (c > t) return { error: "La entrega a cuenta es mayor que el precio de venta." };
+  if (v("no_limite") && v("no_limite") < hoyMadrid()) return { error: "La fecha límite de entrega ya ha pasado: pon un día de hoy en adelante." };
   if (t > c && !cobra) return { error: "Elige quién cobra al cliente lo que queda (" + eurImp(t - c) + ")." };
   return { importe_total: t || null, entrega_a_cuenta: t ? c : null, cobra: t > c ? cobra : null, fecha_limite: v("no_limite") || null };
 }
@@ -2140,7 +2142,8 @@ async function abrirPanel(orden, leida) {
   document.getElementById("ch_fecha_prev_recepcion").value = fechaInput(o.fecha_prev_recepcion);
   document.getElementById("ch_fecha_recepcion").value = fechaInput(o.fecha_recepcion);
   document.getElementById("ch_fecha_prev_montaje").value = fechaInput(o.fecha_prev_montaje);
-  document.getElementById("ch_fecha_limite").value = o.fecha_limite || ""; pintarLimite(o);
+  const limF = document.getElementById("ch_fecha_limite"); limF.value = limF.dataset.antes = o.fecha_limite || ""; limF.min = hoyMadrid(); pintarLimite(o);
+  const prevF = document.getElementById("ch_fecha_prev_montaje"); prevF.dataset.antes = prevF.value; prevF.min = hoyMadrid();
   document.getElementById("ch_fecha_montaje").value = fechaInput(o.fecha_montaje);
   ["ch_fecha_prev_recepcion", "ch_fecha_recepcion", "ch_fecha_prev_montaje", "ch_fecha_montaje"].forEach(marcarFechaVacia);
   document.getElementById("ch_horamont").value = o.horamont || "";
@@ -2513,6 +2516,18 @@ async function guardarCabecera() {
     alert("La fecha del montaje realizado no puede ser futura. Para un montaje que aún no se ha hecho, usa «Fecha prevista de montaje».\n\nNo se ha grabado nada.");
     return;
   }
+  // la fecha límite no se puede poner hacia atrás; una que venció después se deja como está (SQL 267)
+  const limF = document.getElementById("ch_fecha_limite");
+  if (limF.value && limF.value !== limF.dataset.antes && limF.value < hoyMadrid() && !document.getElementById("ch_fecha_montaje").value) {
+    alert("La fecha límite de entrega ya ha pasado: pon un día de hoy en adelante, o déjala vacía.\n\nNo se ha grabado nada.");
+    return;
+  }
+  // lo mismo con la fecha prevista (SQL 268)
+  const prevF = document.getElementById("ch_fecha_prev_montaje");
+  if (!montajeCerrado && prevF.value && prevF.value !== prevF.dataset.antes && prevF.value < hoyMadrid() && !document.getElementById("ch_fecha_montaje").value) {
+    alert("La fecha prevista de montaje ya ha pasado: pon un día de hoy en adelante, o déjala vacía.\n\nSi el montaje ya se hizo, usa «🔒 Poner fecha a mano» en la fecha del montaje realizado.\n\nNo se ha grabado nada.");
+    return;
+  }
   const listo = alGrabar(deCabecera);
   const valores = {
     tienda_id: document.getElementById("ch_tienda").value || null,
@@ -2555,7 +2570,7 @@ async function guardarCabecera() {
     bloquearMontaje(ordNueva);
     pintarResumenOrden(ordNueva);
     pintarNoMontado(ordNueva);
-    pintarLimite(ordNueva);
+    pintarLimite(ordNueva); limF.dataset.antes = ordNueva.fecha_limite || ""; prevF.dataset.antes = fechaInput(ordNueva.fecha_prev_montaje);
   }
   listo();
   cargarPedidos();

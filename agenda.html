@@ -657,15 +657,16 @@ function abreTrabajo(i) {
   if (t.o.noM) return hoja(cab(t.o.cli, info) + datos + `<div class="falta">🚪 No montado: ${esc(t.o.noM.motivo)}${t.o.noM.nota ? " · " + esc(t.o.noM.nota) : ""}</div><p>No es una incidencia. Vuelve a «Sin día» para darle otro.</p><button class="w p" data-a="nomont">Quitar este día y darle otro</button>` + llama(t.o) + ficha(t.o) + CIERRA);
   if (t.est === "cambia") return hoja(cab(t.o.cli, info) + datos + `<p>Se ha propuesto pasarlo al ${esc(corto(diaDe(t.nueva.fecha_hora)))}. Este día sigue en pie hasta que el cliente diga que sí al nuevo.</p>` + ficha(t.o) + CIERRA);
   const abierta = t.est !== "conf", no = t.est === "no" || (c && c.respuesta_nueva && (c.intento_anular_at || c.respuesta_cliente === "no"));
-  const mover = `<button class="w${no ? " p" : ""}" data-a="mover">Cambiar día u hora</button>`;
-  hoja(cab(t.o.cli, info) + datos + (no ? mover : "") +
-    (t.est === "prop" ? '<button class="w v" data-a="wa-aviso">Avisar por WhatsApp</button>' : "") +
-    (abierta ? `<button class="w${t.est === "avisada" ? " p" : ""}" data-a="si">El cliente ha dicho que sí</button>` : `<button class="w${c && c.respuesta_nueva && !no ? " v" : ""}" data-a="wa-conf">Enviarle la confirmación por WhatsApp</button>`) +
-    (t.est === "avisada" || t.est === "no" ? '<button class="w" data-a="wa-aviso">Avisar otra vez por WhatsApp</button>' : "") +
+  const venc = abierta && t.f < hoy();   // el día pasó sin confirmarse: ni avisar ni confirmar, solo otro día (SQL 266)
+  const mover = `<button class="w${no || venc ? " p" : ""}" data-a="mover">Cambiar día u hora</button>`;
+  hoja(cab(t.o.cli, info) + datos + (venc ? '<div class="falta">Este día ya pasó y el cliente no llegó a confirmarlo. Dale otro día. Si se montó, apúntalo en la orden, pestaña Montaje.</div>' : "") + (no || venc ? mover : "") +
+    (t.est === "prop" && !venc ? '<button class="w v" data-a="wa-aviso">Avisar por WhatsApp</button>' : "") +
+    (venc ? "" : abierta ? `<button class="w${t.est === "avisada" ? " p" : ""}" data-a="si">El cliente ha dicho que sí</button>` : `<button class="w${c && c.respuesta_nueva && !no ? " v" : ""}" data-a="wa-conf">Enviarle la confirmación por WhatsApp</button>`) +
+    (!venc && (t.est === "avisada" || t.est === "no") ? '<button class="w" data-a="wa-aviso">Avisar otra vez por WhatsApp</button>' : "") +
     (!abierta && c && c.respuesta_nueva ? '<button class="w" data-a="visto">Ya lo he visto</button>' : "") +
     (!abierta && recHay.has(t.o.n) && t.f === recDia ? `<button class="w" data-a="wa-rec">${recEnv.has(t.o.n) ? "Recordárselo otra vez" : "Recordarle la cita por WhatsApp"}</button>` : "") +
     (c ? '<button class="w" data-a="dicho">El cliente dice que no, o avisa de algo</button>' : "") +
-    llama(t.o) + (no ? "" : mover) + botDura(t.o) + botUrg(t.o) + (c ? `<button class="w r" data-a="quitar">${t.est === "prop" ? "Quitar el día" : "Anular la cita"}</button>` : "") + ficha(t.o) + CIERRA);
+    llama(t.o) + (no || venc ? "" : mover) + botDura(t.o) + botUrg(t.o) + (c ? `<button class="w r" data-a="quitar">${t.est === "prop" ? "Quitar el día" : "Anular la cita"}</button>` : "") + ficha(t.o) + CIERRA);
 }
 function abreRespuestas() {
   const l = contestados(); if (!l.length) return $("hoja").close();
@@ -789,7 +790,7 @@ function pon(f, e, m) {
     const id = await propone(o, f, e, m); dia = f; if (semana && !diasSemana(semIni).includes(f)) semIni = f;
     if (fuera.has(o.n)) await client.from("planificar_sacadas").delete().eq("anyo", o.anyo).eq("orden", o.orden);   // si se le pone día, ya no está quitada
     // si ya se había avisado de otra cita, no se deshace: el cliente tendría que recibir un aviso nuevo
-    const vuelta = antes && antes.est !== "prop" ? null : () => haz(async () => { if (antes && antes.min != null) await propone(o, antes.f, antes.eq, antes.min, antes.cita.franja_desde != null); else await rpc("cancelar_cita", { p_id: id, p_motivo: "Deshecho en la agenda sencilla" }); return ["Deshecho"]; });
+    const vuelta = antes && (antes.est !== "prop" || antes.f < hoy()) ? null : () => haz(async () => { if (antes && antes.min != null) await propone(o, antes.f, antes.eq, antes.min, antes.cita.franja_desde != null); else await rpc("cancelar_cita", { p_id: id, p_motivo: "Deshecho en la agenda sencilla" }); return ["Deshecho"]; });
     return [o.cli + ": " + corto(f) + ", de " + franjaTxt(m) + ". Falta avisar al cliente.", vuelta];
   });
 }
@@ -1014,6 +1015,6 @@ $("busca").addEventListener("input", () => { masLista = 30; pinta(); });
 </script>
 <script src="volver.js?v=21"></script><script src="menu_oficina.js?v=16" defer></script>
 <script src="fondo_tienda.js?v=8"></script>
-<script src="avisos_oficina.js?v=21"></script>
+<script src="avisos_oficina.js?v=22"></script>
 </body>
 </html>

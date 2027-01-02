@@ -414,7 +414,7 @@ body.con-lado .pasos{grid-template-columns:repeat(3,minmax(0,1fr));}
 <link rel="stylesheet" href="estilo_oficina.css?v=24">
 <script src="filtros.js?v=3"></script><script src="volver.js?v=21" defer></script><script src="menu_oficina.js?v=16" defer></script>
 <script src="fondo_tienda.js?v=8" defer></script>
-<script src="avisos_oficina.js?v=21" defer></script>
+<script src="avisos_oficina.js?v=22" defer></script>
 <link rel="stylesheet" href="marca.css?v=5">
 </head>
 <body>
@@ -2571,6 +2571,12 @@ async function guardarTel(){
 async function abrirAviso(id){
   const c = citasAbiertas.find(x => x.id === id), o = c && buscarOrden(c.anyo, c.orden);
   if (!o) { if (colaAviso && colaAviso.ids[colaAviso.i] === id) siguienteAviso(); return; }   // en grupo: no se queda parada; sale al final como pendiente
+  // el día ya pasó: no se avisa de una cita vencida (SQL 266)
+  if (c.fecha < iso(new Date())) {
+    toast("⌛ " + o.cli + " (" + o.n + "): ese día ya pasó. Dale otro día antes de avisar.");
+    if (colaAviso && colaAviso.ids[colaAviso.i] === id) siguienteAviso();
+    return;
+  }
   // antes de abrir: ¿sigue pendiente? (el cliente ha podido contestar, u otra persona cambiarla, desde que se cargó la lista)
   const { data: ya, error: eYa } = await client.from("citas_montaje").select("estado").eq("id", id).maybeSingle();
   if (!eYa && (!ya || !["propuesta", "avisada"].includes(ya.estado))) {
