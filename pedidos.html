@@ -156,8 +156,8 @@ body #panel_detalle .ph-top .estado-pill.claro{color:#422006;}
 .lineas-table tr.lin-pendiente td:first-child{background:#fffbeb;}
 .lineas-table tr:hover td{background:#e0efff;}
 .btn-mini{padding:4px 8px;font-size:12px;border-radius:5px;}
-/* Editar y Borrar, al principio de la línea: al final quedaban fuera de la vista con la orden en media pantalla (02-01-2027) */
-.lineas-table .lin-bot button{display:block;width:100%;white-space:nowrap;}.lineas-table .lin-bot button+button{margin-top:8px;}
+/* Editar, al principio de la línea: al final quedaba fuera de la vista con la orden en media pantalla (02-01-2027). Borrar, en la otra punta A PROPÓSITO: juntos se borraría sin querer */
+.lineas-table .lin-bot button{white-space:nowrap;}
 @media (max-width:900px){.lineas-table th,.lineas-table td{padding-left:5px;padding-right:5px;}#panel_detalle #tab_lineas{padding-left:12px;padding-right:12px;}}
 .mini-list{font-size:13px;}
 .mini-list .item{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px;}
@@ -3662,7 +3662,7 @@ async function cargarLineas() {
     + (fueron || []).filter(x => x.de_linea === l.linea).map(x => `<br><span style="display:inline-block;margin-top:3px;background:#ede9fe;color:#5b21b6;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;" title="${escMont(x.motivo || "")}">🔀 ${x.cantidad} de ${x.de_cantidad} ${x.cantidad === 1 ? "pasó" : "pasaron"} a la orden ${x.anyo}/${x.orden} el ${cuandoMov(x.movida_at)}${x.movida_quien ? " · " + escMont(x.movida_quien) : ""}</span>`).join("");
   document.getElementById("lineas_fueron").innerHTML = (fueron || []).length ? `<div style="margin-top:8px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:8px 12px;color:#5b21b6;font-size:13px;"><b>🔀 Lo que estaba aquí y se ha pasado a otra orden</b>${fueron.map(x => `<div>${escMont(x.cantidad ?? (x.linorden || {}).cantidad ?? 1)}${x.cantidad < x.de_cantidad ? " de " + x.de_cantidad : ""} × ${escMont((x.linorden || {}).descripcion || (x.linorden || {}).articulo || "")} → <a href="pedidos.html?anyo=${x.anyo}&orden=${x.orden}">orden ${x.anyo}/${x.orden}</a>, el ${cuandoMov(x.movida_at)}${x.movida_quien ? " · " + escMont(x.movida_quien) : ""}${x.motivo ? " · " + escMont(x.motivo) : ""}</div>`).join("")}</div>` : "";
   const tbody = document.getElementById("tabla_lineas");
-  tbody.innerHTML = "<tr><th></th><th>Tipo</th><th>Artículo</th><th>Cant.</th><th>Importe</th><th>%</th><th>A cobrar</th><th>Ubicación</th><th>Bultos</th><th>Peso kg</th><th>Albarán prov.</th><th>Recibido</th></tr>" +
+  tbody.innerHTML = "<tr><th></th><th>Tipo</th><th>Artículo</th><th>Cant.</th><th>Importe</th><th>%</th><th>A cobrar</th><th>Ubicación</th><th>Bultos</th><th>Peso kg</th><th>Albarán prov.</th><th>Recibido</th><th></th></tr>" +
     (lineas || []).map(l => {
       const recibida = !!l.recibido_at;
       const boton = l.tipolinea === 4 ? ""   // las líneas de importes no se reciben: no llevan botón
@@ -3673,7 +3673,7 @@ async function cargarLineas() {
       const claseTipo = [1, 2, 3, 4].includes(l.tipolinea) ? `lin-t${l.tipolinea}` : "";
       const pendiente = l.tipolinea !== 4 && !l.recibido_at && l.recibido !== "S";
       return `<tr class="${claseTipo} ${pendiente ? "lin-pendiente" : ""}">
-        <td class="lin-bot"><button class="secondary btn-mini" onclick="editarLinea(${l.linea})">✎ Editar</button><button class="secondary btn-mini" style="color:#dc2626;" data-d="${escMont(l.descripcion || l.articulo || "")}" onclick="borrarLinea(${l.linea}, this.dataset.d)">Borrar</button></td>
+        <td class="lin-bot"><button class="secondary btn-mini" onclick="editarLinea(${l.linea})">✎ Editar</button></td>
         <td>${{ 1: "Mercancía", 2: "Devolución", 3: "Texto", 4: "Servicio" }[l.tipolinea] || ""}</td>
         <td>${escMont(l.descripcion || l.articulo || "")}${l.control_stock === 'S' ? ' <span class="meta" style="color:var(--muted);font-size:13px;">(stock)</span>' : ''}${lineaMovida(l)}${lineaDeTienda(l)}${l.pendiente_aceptar ? '<br><span style="display:inline-block;margin-top:3px;background:#fef3c7;color:#92400e;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;">⏳ Se borra sola si respondes que no</span>' : ''}</td>
         <td>${l.cantidad ?? ""}</td>
@@ -3685,6 +3685,7 @@ async function cargarLineas() {
         <td>${l.peso_kg ?? ""}</td>
         <td>${escMont(l.albaran || "")}</td>
         <td>${boton}</td>
+        <td><button class="secondary btn-mini" style="color:#dc2626;" data-d="${escMont(l.descripcion || l.articulo || "")}" onclick="borrarLinea(${l.linea}, this.dataset.d)">Borrar</button></td>
       </tr>`;
     }).join("");
 
