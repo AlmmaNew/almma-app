@@ -135,10 +135,17 @@ function bloqueRespuesta(){
 }
 // Confirmada (por el cliente o por la oficina) = la fecha ya no se cambia desde aquí: hay que llamar a la oficina (Arturo, 07-12-2026; SQL 161)
 const confirmada = () => cita.estado === "confirmada";
+function peticion(){
+  const que = cita.intento === "anular" ? "anular su cita" : cita.intento === "cambiar" ? "cambiar su cita" : "cambiar o anular su cita";
+  return '<div class="estado aviso" id="bloqueo"><b class="g">📨 Hemos recibido su petición</b>Nos ha pedido <b>' + que + '</b>. Ya está avisada la oficina y le contactaremos: no hace falta que lo envíe otra vez.' +
+    (cita.intento_motivo ? '<div style="margin-top:6px">Motivo: «' + esc(cita.intento_motivo) + '»</div>' : "") + (cita.intento_preferencia ? '<div>Prefiere: <b>' + esc(cita.intento_preferencia) + '</b></div>' : "") +
+    (cita.intento_at ? '<div class="muted">Enviado el ' + fHora(cita.intento_at) + '</div>' : "") +
+    '<div style="margin-top:8px"><b>Hasta que le contactemos, la cita sigue en pie.</b> Si es urgente o ha cambiado de idea, llámenos:</div>' +
+    '<a class="bt enviar" style="text-decoration:none;margin-bottom:0" href="' + TEL_LINK + '">📞 Llamar a la oficina · ' + TEL + '</a></div>';
+}
 function bloqueado(){
-  return '<div class="estado aviso" id="bloqueo"><b class="g">' + (cita.intento ? '📨 Hemos recibido su aviso' : '🔒 Su cita ya está confirmada') + '</b>' +
-    (cita.intento ? 'Hemos avisado a la oficina de que quiere ' + (cita.intento === 'anular' ? 'anularla' : 'cambiarla') + ' y le contactaremos. <b>Hasta entonces, la cita sigue en pie.</b> Si es urgente, llámenos:'
-      : 'No se puede cambiar ni anular desde aquí: <b>la cita sigue en pie</b>. Si necesita cambiarla o anularla, contacte con la oficina:') +
+  return '<div class="estado aviso" id="bloqueo"><b class="g">' + '🔒 Su cita ya está confirmada' + '</b>' +
+    'No se puede cambiar ni anular desde aquí: <b>la cita sigue en pie</b>. Si necesita cambiarla o anularla, contacte con la oficina:' +
     '<a class="bt enviar" style="text-decoration:none;margin-bottom:0" href="' + TEL_LINK + '">📞 Llamar a la oficina · ' + TEL + '</a></div>';
 }
 function siNo(){
@@ -177,6 +184,8 @@ function pintar(){
       (cita.respondido_at ? '<div class="muted">Respondió el ' + fHora(cita.respondido_at) + '</div>' : "") + '</div>' + bloqueCerrar() + pie();
     return;
   }
+  // ya ha pedido cambiarla o anularla: una sola vez, aunque vuelva a entrar (Arturo, 02-01-2027; SQL 270)
+  if (confirmada() && cita.intento) { app.innerHTML = cabecera() + peticion() + bloqueCita() + bloqueCerrar() + pie(); return; }
   let h = cabecera() + (modo === "inicio" && sigueIgual ? '<div class="estado nota"><b class="g">👍 De acuerdo</b>No hemos cambiado nada: su cita sigue igual.</div>' : "") + bloqueRespuesta() + bloqueCita();
   if (modo === "inicio") {
     const fija = confirmada();
@@ -250,7 +259,8 @@ async function pedirCambio(tipo){
       if (error || !data) throw error || new Error("sin datos");
       cita = data;
     }
-    cita.intento = tipo; ir(cita.valida ? "bloqueado" : "inicio");
+    if (!cita.intento) Object.assign(cita, { intento: tipo, intento_motivo: motivo, intento_preferencia: pref, intento_at: new Date().toISOString() });
+    ir(cita.valida ? "bloqueado" : "inicio");
   } catch (e) { alert("No se ha podido enviar. Compruebe que tiene internet y pruebe otra vez, o llámenos al " + TEL + "."); }
   finally { enviando = false; }
 }

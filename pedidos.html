@@ -3744,7 +3744,7 @@ async function abrirPartir() {
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button id="pt_ok" style="background:#7c3aed" onclick="hacerPartir()">✂ Partir la orden</button><button class="secondary" onclick="document.getElementById('caja_partir').style.display='none'">Cancelar</button></div>`;
   c.style.display = "block";
   c.oninput = calcularPartir;
-  c.scrollIntoView({ behavior: "smooth", block: "start" });
+  aLaVista("caja_partir");
 }
 const marcaPt = n => (document.querySelector(`input[name="pt_${n}"]:checked`) || {}).value;
 // {"línea": PVP que pasa} de las que se reparten; mal = la primera con un importe que no vale
@@ -3791,6 +3791,13 @@ async function hacerPartir() {
   if (confirm("✅ Creada la orden " + data.anyo + "/" + data.orden + " con lo de después. Esta, la " + p.anyo + "/" + p.orden + ", se queda con lo que se entrega ya.\n\n¿Abrir ahora la orden nueva?")) irAOrden(data.anyo, data.orden, "tab_lineas");
 }
 
+// un recuadro que se abre más abajo en la ficha: se baja hasta que se vea entero, sin taparse con la cabecera ni las pestañas; si no cabe, desde su principio
+function aLaVista(id) {
+  const p = document.getElementById("panel_detalle"), e = document.getElementById(id);
+  const v = p.getBoundingClientRect(), c = e.getBoundingClientRect(), fijo = document.getElementById("d_head").offsetHeight + p.querySelector(".tabs").offsetHeight;
+  const d = Math.min(c.bottom - (v.bottom - 40), c.top - (v.top + fijo + 10)); if (d > 0 || c.top < v.top + fijo) p.scrollBy({ top: d, behavior: "instant" });
+}
+
 function abrirAlbaranSalida() {
   const ls = (window._lineasOrden || []).filter(l => l.tipolinea !== 4);   // las líneas de importes (servicios) no son mercancía que salga
   if (!ls.length) { alert("Esta orden no tiene líneas de mercancía."); return; }
@@ -3799,7 +3806,7 @@ function abrirAlbaranSalida() {
     return `<label style="display:flex;gap:8px;align-items:center;padding:4px 0;"><input type="checkbox" class="chk-alb-salida" value="${l.linea}" style="width:auto;"> ${txt} <span class="meta">· Cant. ${l.cantidad ?? ""}${l.recibido_at ? " · recibida" : " · sin recibir"}</span></label>`;
   }).join("");
   document.getElementById("caja_albaran_salida").style.display = "block";
-  pintarNumNotas();
+  pintarNumNotas(); aLaVista("caja_albaran_salida");
 }
 
 function generarAlbaranSalida() {
@@ -4086,7 +4093,6 @@ async function editarLinea(linea) {
   mostrarNuevaLinea(true);
   document.getElementById("ln_titulo").textContent = `Editar línea ${linea}`;
   document.getElementById("ln_btn_guardar").textContent = "Guardar cambios";
-  document.getElementById("caja_nueva_linea").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 function mostrarNuevaLinea(mostrar) {
@@ -4099,7 +4105,7 @@ function mostrarNuevaLinea(mostrar) {
   document.getElementById("caja_nueva_linea").style.display = mostrar ? "block" : "none";
   if (!mostrar) cerrarTarifa();
   document.getElementById("btn_nueva_linea").style.display = mostrar ? "none" : "inline-block";
-  if (mostrar) document.getElementById("ln_articulo_buscar").focus();
+  if (mostrar) { document.getElementById("ln_articulo_buscar").focus({ preventScroll: true }); aLaVista("caja_nueva_linea"); }
 }
 
 // Pendiente = total - entrega a cuenta - lo que ya cobró el montador (se puede corregir a mano)

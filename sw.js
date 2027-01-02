@@ -9,9 +9,11 @@
 // y, si la señal se cortaba a medias, no acababa nunca. Las demás pantallas tienen 12 s para empezar a llegar; si no, SIN_RED.
 // 20-12-2026: el icono de ALMMA abre login.html, que no está guardada → sin cobertura se responde con SIN_RED, que lleva a Mi día
 // si en este móvil se usa. La librería se guarda al instalar (antes nunca: al venir de otra web llega «opaca» y no se guardaba).
-const V = "almma-mi-dia-v26";
+const V = "almma-mi-dia-v27";
 // 30-12-2026: los .js y .css que llevan ?v= se sirven de lo guardado, sin preguntar (al cambiar el fichero se sube el número en las pantallas); por si a alguien
-// se le olvida subirlo, se repasan por detrás cada 10 minutos. Y las pantallas se piden mientras este programa arranca (navigationPreload).
+// se le olvida subirlo, se repasan por detrás cada 10 minutos. 
+// 02-01-2027 (Arturo: un cambio ya publicado seguía sin verse, ni con F5): GitHub deja guardar cada pantalla 10 minutos y la orden que se abre al lado salía de
+// esa copia. Ahora cada pantalla pregunta siempre si hay una versión nueva (no-cache: si no ha cambiado, no se vuelve a bajar). Por eso ya no se usa navigationPreload.
 const VERSIONES = "almma-versiones";
 async function conVersion(e, req) {
   const c = await caches.open(VERSIONES), g = await c.match(req.url);
@@ -41,7 +43,7 @@ self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(PROPIOS.map(p => new Request(p, { cache: "reload" })).concat(new Request(LIBRERIA, { mode: "cors" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== VERSIONES).map(k => caches.delete(k)))).then(() => self.registration.navigationPreload && self.registration.navigationPreload.enable()).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== VERSIONES).map(k => caches.delete(k)))).then(() => self.registration.navigationPreload && self.registration.navigationPreload.disable()).then(() => self.clients.claim()));
 });
 const limite = (p, ms) => new Promise((ok, ko) => {
   const t = setTimeout(() => ko(new Error("lento")), ms);
@@ -49,6 +51,8 @@ const limite = (p, ms) => new Promise((ok, ko) => {
 });
 // el fichero entero, no solo el principio
 const entero = req => fetch(req).then(async r => { if (!r.ok) return r; const b = await r.blob(); return new Response(b, { status: 200, headers: r.headers }); });
+// la pantalla tal como está ahora en la web, sin la copia de 10 minutos del navegador
+const alDia = req => fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(r => r.redirected ? fetch(req) : r);
 const guardado = async req => { const c = await caches.open(V); return (await c.match(req)) || c.match(req, BUSCAR); };
 let refrescado = 0;
 // Baja todo lo de Mi día y lo cambia de una vez, solo si ha llegado completo (nunca media versión nueva y media vieja)
@@ -81,6 +85,6 @@ self.addEventListener("fetch", e => {
       }).catch(() => guardado(req).then(r => r || fetch(req)))
     );
   } else if (req.mode === "navigate") {       // cualquier otra pantalla: de la red y, si no hay, el aviso
-    e.respondWith(limite(Promise.resolve(e.preloadResponse).catch(() => null).then(r => r || fetch(req)), 12000).catch(sinRed));
+    e.respondWith(limite(alDia(req), 12000).catch(sinRed));
   }
 });
