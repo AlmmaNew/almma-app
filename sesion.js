@@ -157,6 +157,7 @@
       let r = null; try { r = loMio.apply(this, arguments); } catch (e) { r = null; }   // quién soy y qué permisos tengo: sin esperar al servidor
       if (r) return r;
       r = fetchOriginal.apply(this, arguments);
+      window.almmaPidiendo = (window.almmaPidiendo || 0) + 1; const fin = () => window.almmaPidiendo--; r.then(fin, fin);   // cuántas peticiones hay en marcha (donde.js espera a que no quede ninguna)
       try { espera(typeof entrada === "string" ? entrada : (entrada && entrada.url) || String(entrada || ""), r); } catch (e) {}
       return r;
     };

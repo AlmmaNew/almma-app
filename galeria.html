@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1f3f6b">
 <title>ALMMA - Galería de fotos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="sesion.js?v=24"></script>
+<script src="sesion.js?v=25"></script>
 <script src="calendario.js?v=21"></script>
 <script src="busqueda.js?v=2"></script>
 <script src="condiciones.js"></script>
@@ -135,7 +135,7 @@ main{max-width:1300px;margin:0 auto;padding:12px 20px 40px;}
 }
 </style>
 <link rel="stylesheet" href="estilo_oficina.css?v=24">
-<script src="filtros.js?v=3"></script><script src="volver.js?v=21" defer></script><script src="menu_oficina.js?v=16" defer></script>
+<script src="filtros.js?v=4"></script><script src="volver.js?v=22" defer></script><script src="donde.js?v=1" defer></script><script src="menu_oficina.js?v=16" defer></script>
 <script src="fondo_tienda.js?v=8" defer></script>
 <script src="avisos_oficina.js?v=22" defer></script>
 <link rel="stylesheet" href="estilo_tienda.css?v=6">
@@ -217,7 +217,7 @@ const esVideo = (p) => /\.(mp4|mov|webm|m4v|3gp)$/i.test(p || "");
 const fecha = (s) => s ? new Date(s).toLocaleDateString("es-ES", { day:"2-digit", month:"2-digit", year:"numeric" }) : "";
 const fechaHora = (s) => s ? new Date(s).toLocaleString("es-ES", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" }) : "";
 
-function volver() { location.href = modo === "montador" ? "mi-dia.html" : "inicio.html"; }
+function volver() { almmaVolverAtras(modo === "montador" ? "mi-dia.html" : "inicio.html"); }
 // Enlace a la ficha de la orden: la oficina va a Órdenes y la tienda a su ficha de pedido; el montador no tiene ficha
 function enlaceOrden(g) {
   if (modo === "oficina") return `pedidos.html?anyo=${g.anyo}&orden=${g.orden}`;

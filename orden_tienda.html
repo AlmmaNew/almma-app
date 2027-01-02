@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALMMA - Detalle de la orden</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="sesion.js?v=24"></script>
+<script src="sesion.js?v=25"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script src="imprimir_movil.js?v=20"></script>
 <script src="bajar_fotos.js?v=21"></script>
@@ -47,7 +47,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px;} th{background:#dbea
 .am-ok{background:#dcfce7;border:1px solid #22c55e;color:#14532d;font-weight:700;border-radius:8px;padding:10px 12px;margin-bottom:10px}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ALMMA"><script src="pwa.js" defer></script>
-<script src="volver.js?v=21" defer></script>
+<script src="volver.js?v=22" defer></script><script src="donde.js?v=1" defer></script>
 <script src="fondo_tienda.js?v=8" defer></script>
 <script src="avisos_oficina.js?v=22" defer></script>
 <link rel="stylesheet" href="estilo_oficina.css?v=24">
@@ -99,7 +99,7 @@ function htmlIncidencias(lista){
     (x.descripcion ? '<div style="white-space:pre-wrap;margin-top:2px">'+esc(x.descripcion)+'</div>' : '')+'</div>').join("");
 }
 let destino = "mis-pedidos.html";
-function volver(){ location.href = destino; }
+function volver(){ almmaVolverAtras(destino); }   // volver.js: a la lista tal como estaba
 // ➕ Añadir mercancía a un pedido sin montar, escribiéndola (SQL 199). En las incidencias se hace con «Modificar».
 const puedeAnadir = o => !o.fecha_montaje && !o.cierre_motivo && !["completado", "terminado_incidencia", "incidencia"].includes(o.estado);
 // el día de montaje pasó y no consta montado: la tienda no cambia el pedido, llama (SQL 269)
@@ -129,7 +129,7 @@ function formAnadir(o) {
     $("am_error").textContent = ""; $("am_ok").disabled = true;
     const { error } = await client.rpc("anadir_mercancia_tienda", { p_anyo: o.anyo, p_orden: o.orden, p_lineas: lin, p_recoger: donde.value === "tienda", p_nota: $("am_nota").value.trim() || null });
     if (error) { $("am_ok").disabled = false; return falla("No se pudo añadir: " + error.message); }
-    location.href = "orden_tienda.html?anyo=" + o.anyo + "&orden=" + o.orden + "&ir=art&hecho=1";
+    location.replace("orden_tienda.html?anyo=" + o.anyo + "&orden=" + o.orden + "&ir=art&hecho=1");
   };
 }
 (async () => {
@@ -265,7 +265,7 @@ async function anularPedido() {
   falla(""); const b = document.getElementById("anu_ok"); b.disabled = true;
   const { error } = await client.rpc("anular_orden", { p_anyo: o.anyo, p_orden: o.orden, p_causa: causa, p_pedido_por: "La tienda", p_detalle: det || null, p_avisar: true });
   if (error) { b.disabled = false; return falla("No se ha podido anular: " + error.message); }
-  location.href = "orden_tienda.html?anyo=" + o.anyo + "&orden=" + o.orden;
+  location.replace("orden_tienda.html?anyo=" + o.anyo + "&orden=" + o.orden);
 }
 async function recuperarPedido() {
   const o = ANU, t = prompt("El pedido " + o.anyo + "/" + o.orden + " vuelve a estar en marcha y ALMMA recibe un aviso. Si tenía día de montaje, habrá que fijarlo otra vez.\n\n¿Por qué se recupera? (opcional)", "");
@@ -273,7 +273,7 @@ async function recuperarPedido() {
   const b = document.getElementById("anu_rec"); b.disabled = true;
   const { error } = await client.rpc("recuperar_orden", { p_anyo: o.anyo, p_orden: o.orden, p_motivo: t.trim() || null });
   if (error) { b.disabled = false; alert("No se ha podido recuperar: " + error.message); return; }
-  location.href = "orden_tienda.html?anyo=" + o.anyo + "&orden=" + o.orden;
+  location.replace("orden_tienda.html?anyo=" + o.anyo + "&orden=" + o.orden);
 }
 
 // --- 🚚 entrega urgente en 24 h o 48 h pedida por la tienda (migracion/163, 07-12-2026) ---

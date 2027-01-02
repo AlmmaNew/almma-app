@@ -55,14 +55,15 @@
   window.almmaEsVentana = esRaiz;
   window.almmaCerrarVentana = cerrarVentana;
   function hayAnteriorDeAlmma() {
-    try { return !!document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1; }
+    try { return !!document.referrer && new URL(document.referrer).origin === location.origin && !/\/(login|index)\.html$|\/$/.test(new URL(document.referrer).pathname) && history.length > 1; }   // recién entrado, atrás solo está el login
     catch (e) { return false; }
   }
-  function volverAtras() {
+  // las pantallas con su propio «Volver» (pedido de la tienda, galería, perfil) lo llaman diciendo adónde ir si no hay anterior
+  function volverAtras(destino) {
     if (esRaiz()) cerrarVentana();
     else if (hayAnteriorDeAlmma()) history.back();
     else if (document.referrer && history.length === 1 && new URL(document.referrer).origin === location.origin) cerrarVentana();   // pestaña abierta con Ctrl
-    else location.href = "inicio.html";
+    else location.href = typeof destino === "string" ? destino : "inicio.html";
   }
   window.almmaVolverAtras = volverAtras;
 

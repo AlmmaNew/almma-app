@@ -23,7 +23,7 @@
     const guardar = () => {
       const c = {}, x = {};
       ids.forEach(i => { const v = val(el(i)); if (v !== base[i]) c[i] = v; }); Object.keys(extra).forEach(k => { const v = extra[k].leer(); if (v !== baseX[k]) x[k] = v; });
-      try { if (Object.keys(c).length + Object.keys(x).length) localStorage.setItem(K, JSON.stringify({ dia: hoy(), uid: quien(), c, x })); else localStorage.removeItem(K); } catch (e) {}
+      try { if (Object.keys(c).length + Object.keys(x).length) localStorage.setItem(K, JSON.stringify({ dia: hoy(), uid: quien(), c, x, b: base })); else localStorage.removeItem(K); } catch (e) {}
     };
     const texto = i => { const e = el(i), n = esc(cfg.campos[i]); if (e.type === "checkbox") return "<b>" + n + "</b>" + (e.checked ? "" : ": no");
       const v = e.tagName === "SELECT" ? (e.selectedOptions[0] || {}).textContent : /^\d{4}-\d\d-\d\d$/.test(e.value) ? e.value.split("-").reverse().join("/") : e.value; return n + ": <b>" + esc(v || "—") + "</b>"; };
@@ -34,6 +34,8 @@
     };
     let g = null; try { g = JSON.parse(localStorage.getItem(K) || "null"); } catch (e) {}
     if (g && g.dia === hoy() && g.uid === quien()) {
+      // al volver atrás o recargar, el navegador ya ha escrito lo que había en las casillas: lo de fábrica es lo apuntado al salir (si no, no se buscaba y la lista salía vacía)
+      const nav = (performance.getEntriesByType("navigation")[0] || {}).type; if (g.b && nav !== "navigate") ids.forEach(i => { if (i in (g.c || {}) && i in g.b) base[i] = g.b[i]; });
       for (const k of Object.keys(g.x || {})) if (extra[k]) { await extra[k].poner(g.x[k]); puestos = true; }
       for (const i of ids) if (i in (g.c || {})) { poner(el(i), g.c[i]); if (val(el(i)) !== base[i]) puestos = true; }
     }

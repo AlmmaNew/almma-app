@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALMMA - Mi perfil</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="sesion.js?v=24"></script>
+<script src="sesion.js?v=25"></script>
 <style>
 :root{--primary:#1666a3;--bg:#faf6ec;--card:#fff;--border:#e5dccf;--text:#231219;--muted:#54454d;}
 *{box-sizing:border-box;}
@@ -23,7 +23,7 @@ button{background:var(--primary);color:#fff;border:none;padding:12px 18px;border
 .nota{font-size:13px;color:var(--muted);margin-top:8px;}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
-<script src="volver.js?v=21" defer></script><script src="menu_oficina.js?v=16" defer></script>
+<script src="volver.js?v=22" defer></script><script src="donde.js?v=1" defer></script><script src="menu_oficina.js?v=16" defer></script>
 <script src="fondo_tienda.js?v=8" defer></script>
 <script src="avisos_oficina.js?v=22" defer></script>
 <link rel="stylesheet" href="estilo_oficina.css?v=24">
@@ -144,7 +144,7 @@ async function quitarCod(id, cuantos) {
   if (error) return msg("m_cod", "No se ha podido quitar: " + error.message, true);
   await client.auth.refreshSession(); await pintarCod(); msg("m_cod", "✔ Quitado");
 }
-function volver() { location.href = esMontador ? "mi-dia.html" : "inicio.html"; }
+function volver() { almmaVolverAtras(esMontador ? "mi-dia.html" : "inicio.html"); }
 async function logout() { await client.auth.signOut(); location.href = "login.html"; }
 iniciar();
 </script>

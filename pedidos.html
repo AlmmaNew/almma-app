@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALMMA - Pedidos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="sesion.js?v=24"></script>
+<script src="sesion.js?v=25"></script>
 <script src="calendario.js?v=21"></script>
 <script src="tiendas_activas.js?v=21"></script>
 <script src="busqueda.js?v=2"></script>
@@ -156,6 +156,9 @@ body #panel_detalle .ph-top .estado-pill.claro{color:#422006;}
 .lineas-table tr.lin-pendiente td:first-child{background:#fffbeb;}
 .lineas-table tr:hover td{background:#e0efff;}
 .btn-mini{padding:4px 8px;font-size:12px;border-radius:5px;}
+/* Editar y Borrar, al principio de la línea: al final quedaban fuera de la vista con la orden en media pantalla (02-01-2027) */
+.lineas-table .lin-bot button{display:block;width:100%;white-space:nowrap;}.lineas-table .lin-bot button+button{margin-top:8px;}
+@media (max-width:900px){.lineas-table th,.lineas-table td{padding-left:5px;padding-right:5px;}#panel_detalle #tab_lineas{padding-left:12px;padding-right:12px;}}
 .mini-list{font-size:13px;}
 .mini-list .item{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px;}
 .mini-list .item .meta{color:var(--muted);font-size:13px;margin-top:2px;}
@@ -258,13 +261,14 @@ body #panel_detalle .ph-top .estado-pill.claro{color:#422006;}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ALMMA"><script src="pwa.js" defer></script>
 <link rel="stylesheet" href="estilo_oficina.css?v=24">
-<style>.solo-ficha .barra,.solo-ficha .aviso-carga,.solo-ficha .leyenda-listado,.solo-ficha .tabla-scroll,.solo-ficha #menubar,.solo-ficha #toolbar,.solo-ficha #avisos_oficina{display:none!important}
+<style>/* con «Toda la pantalla» la ficha ocupa todo el marco, no solo 1000px */ .en-marco #panel_detalle{width:100vw;border-left:0;box-shadow:none}
+.solo-ficha .barra,.solo-ficha .aviso-carga,.solo-ficha .leyenda-listado,.solo-ficha .tabla-scroll,.solo-ficha #menubar,.solo-ficha #toolbar,.solo-ficha #avisos_oficina{display:none!important}
 /* con la orden al lado, el sitio es para la lista: título, avisos y leyenda vuelven al cerrarla */
 body.con-lado #avisos_oficina,body.con-lado .leyenda-listado,body.con-lado #mn .t{display:none!important}body.con-lado .barra{margin:10px;padding:10px 12px;gap:8px}body.con-lado .tabla-scroll{margin:0 10px 10px}
 #tabla_pedidos.buscando{opacity:.35;transition:opacity .15s .2s}
 #tabla_pedidos .tabulator-row.abierta{outline:3px solid #1f3f6b;outline-offset:-3px} #tabla_pedidos .tabulator-row.abierta .tabulator-cell:nth-child(-n+2){background:#dcc8a6;font-weight:700}</style>
-<script>/* dentro de la media pantalla (lado.js): solo la ficha, sin buscador ni lista */ window.soloFicha = window.top !== window && new URLSearchParams(location.search).has("lado"); if (soloFicha) document.documentElement.classList.add("solo-ficha");</script>
-<script src="filtros.js?v=3"></script><script src="volver.js?v=21" defer></script><script src="menu_oficina.js?v=16" defer></script>
+<script>/* dentro de la media pantalla (lado.js): solo la ficha, sin buscador ni lista */ window.soloFicha = window.top !== window && new URLSearchParams(location.search).has("lado"); if (soloFicha) document.documentElement.classList.add("solo-ficha"); if (window.top !== window) document.documentElement.classList.add("en-marco");</script>
+<script src="filtros.js?v=4"></script><script src="volver.js?v=22" defer></script><script src="donde.js?v=1" defer></script><script src="menu_oficina.js?v=16" defer></script>
 <script src="fondo_tienda.js?v=8" defer></script>
 <script src="avisos_oficina.js?v=22" defer></script>
 <link rel="stylesheet" href="marca.css?v=5">
@@ -3658,7 +3662,7 @@ async function cargarLineas() {
     + (fueron || []).filter(x => x.de_linea === l.linea).map(x => `<br><span style="display:inline-block;margin-top:3px;background:#ede9fe;color:#5b21b6;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;" title="${escMont(x.motivo || "")}">🔀 ${x.cantidad} de ${x.de_cantidad} ${x.cantidad === 1 ? "pasó" : "pasaron"} a la orden ${x.anyo}/${x.orden} el ${cuandoMov(x.movida_at)}${x.movida_quien ? " · " + escMont(x.movida_quien) : ""}</span>`).join("");
   document.getElementById("lineas_fueron").innerHTML = (fueron || []).length ? `<div style="margin-top:8px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:8px 12px;color:#5b21b6;font-size:13px;"><b>🔀 Lo que estaba aquí y se ha pasado a otra orden</b>${fueron.map(x => `<div>${escMont(x.cantidad ?? (x.linorden || {}).cantidad ?? 1)}${x.cantidad < x.de_cantidad ? " de " + x.de_cantidad : ""} × ${escMont((x.linorden || {}).descripcion || (x.linorden || {}).articulo || "")} → <a href="pedidos.html?anyo=${x.anyo}&orden=${x.orden}">orden ${x.anyo}/${x.orden}</a>, el ${cuandoMov(x.movida_at)}${x.movida_quien ? " · " + escMont(x.movida_quien) : ""}${x.motivo ? " · " + escMont(x.motivo) : ""}</div>`).join("")}</div>` : "";
   const tbody = document.getElementById("tabla_lineas");
-  tbody.innerHTML = "<tr><th></th><th>Tipo</th><th>Artículo</th><th>Cant.</th><th>Importe</th><th>%</th><th>A cobrar</th><th>Ubicación</th><th>Bultos</th><th>Peso kg</th><th>Albarán prov.</th><th>Recibido</th><th></th></tr>" +
+  tbody.innerHTML = "<tr><th></th><th>Tipo</th><th>Artículo</th><th>Cant.</th><th>Importe</th><th>%</th><th>A cobrar</th><th>Ubicación</th><th>Bultos</th><th>Peso kg</th><th>Albarán prov.</th><th>Recibido</th></tr>" +
     (lineas || []).map(l => {
       const recibida = !!l.recibido_at;
       const boton = l.tipolinea === 4 ? ""   // las líneas de importes no se reciben: no llevan botón
@@ -3669,7 +3673,7 @@ async function cargarLineas() {
       const claseTipo = [1, 2, 3, 4].includes(l.tipolinea) ? `lin-t${l.tipolinea}` : "";
       const pendiente = l.tipolinea !== 4 && !l.recibido_at && l.recibido !== "S";
       return `<tr class="${claseTipo} ${pendiente ? "lin-pendiente" : ""}">
-        <td><button class="secondary btn-mini" style="color:#dc2626;" data-d="${escMont(l.descripcion || l.articulo || "")}" onclick="borrarLinea(${l.linea}, this.dataset.d)">Borrar</button></td>
+        <td class="lin-bot"><button class="secondary btn-mini" onclick="editarLinea(${l.linea})">✎ Editar</button><button class="secondary btn-mini" style="color:#dc2626;" data-d="${escMont(l.descripcion || l.articulo || "")}" onclick="borrarLinea(${l.linea}, this.dataset.d)">Borrar</button></td>
         <td>${{ 1: "Mercancía", 2: "Devolución", 3: "Texto", 4: "Servicio" }[l.tipolinea] || ""}</td>
         <td>${escMont(l.descripcion || l.articulo || "")}${l.control_stock === 'S' ? ' <span class="meta" style="color:var(--muted);font-size:13px;">(stock)</span>' : ''}${lineaMovida(l)}${lineaDeTienda(l)}${l.pendiente_aceptar ? '<br><span style="display:inline-block;margin-top:3px;background:#fef3c7;color:#92400e;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;">⏳ Se borra sola si respondes que no</span>' : ''}</td>
         <td>${l.cantidad ?? ""}</td>
@@ -3681,7 +3685,6 @@ async function cargarLineas() {
         <td>${l.peso_kg ?? ""}</td>
         <td>${escMont(l.albaran || "")}</td>
         <td>${boton}</td>
-        <td><button class="secondary btn-mini" onclick="editarLinea(${l.linea})">Editar</button></td>
       </tr>`;
     }).join("");
 
