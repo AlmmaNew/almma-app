@@ -23,6 +23,7 @@
     if (o.fecha_montaje || o.estado === "completado" || o.estado === "terminado_incidencia") return "entregado";
     if (o.estado === "incidencia" || (o.con_incidencia && o.orden_ant && !o.partida)) return "incidencia";
     if (String(o.fecha_prev_montaje || "").slice(0, 10) === hoyIso()) return "hoy";
+    if (o.fecha_prev_montaje && !o.no_montado && String(o.fecha_prev_montaje).slice(0, 10) < hoyIso()) return "pasado";   // SQL 269: la tienda no lo cambia
     if (o.estado === "agendado" || o.fecha_prev_montaje) return "agendado";
     return o.estado === "recepcionado_total" ? "total" : o.estado === "recepcionado_parcial" ? "parcial" : "proceso";
   }
@@ -32,6 +33,7 @@
     total: ["Todo en el almacén", "#c2410c", "Está completo y pendiente de darle día. Si se añade algo, habrá que esperar a que llegue o entregarlo en dos veces."],
     agendado: ["Agendado", "#1d4ed8", "Ya tiene día de montaje. Lo que se añada puede no llegar a tiempo."],
     hoy: ["Se monta HOY", "#b91c1c", "El camión ya lleva este pedido."],
+    pasado: ["El día de montaje ya pasó", "#b91c1c", "No consta como entregado. Puede que el cliente ya lo tenga."],
     entregado: ["Entregado", "#15803d", "Ya está montado: no se le puede añadir nada."],
     incidencia: ["Incidencia abierta", "#b91c1c", "Es un arreglo o una reposición de algo ya entregado."],
     anulado: ["Anulado", "#54454d", "Este pedido se anuló."],
@@ -82,7 +84,7 @@
   async function buscarAbiertas(client, tiendaId, nombre, numPedido, telefono) {
     const A = palabras(nombre), t = tel9(telefono), ref = norm(numPedido).replace(/ /g, ""), refVale = ref.length >= 4 && /\d/.test(ref);
     if (!tiendaId || (!A.length && !t && !refVale)) return [];
-    const COL = "anyo, orden, nombre_cli, telefono_cli, telefono2_cli, localidad_cli, num_pedido, estado, fecha_creacion, fecha_prev_montaje, horamont, fecha_montaje, cierre_motivo, con_incidencia, orden_ant, partida";
+    const COL = "anyo, orden, nombre_cli, telefono_cli, telefono2_cli, localidad_cli, num_pedido, estado, fecha_creacion, fecha_prev_montaje, horamont, no_montado, fecha_montaje, cierre_motivo, con_incidencia, orden_ant, partida";
     const hace6 = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), q = () => client.from("ordenes").select(COL).eq("tienda_id", tiendaId).order("fecha_creacion", { ascending: false }).limit(1000);
     const [ab, en, an] = await Promise.all([
       q().not("estado", "in", "(completado,terminado_incidencia)").is("fecha_montaje", null),
@@ -113,10 +115,11 @@
         '<p style="margin:0 0 12px;color:#54454d;font-size:14px">Mira si lo que has subido es <b>el mismo pedido</b> o <b>una compra distinta</b>.</p>' +
         lista.map((o, i) => {
           const [et, col, exp] = ETQ[o.caso], n = o.anyo + "/" + o.orden;
-          const cita = o.caso === "agendado" && o.fecha_prev_montaje ? " para el " + fecha(o.fecha_prev_montaje) : o.caso === "entregado" && o.fecha_montaje ? " el " + fecha(o.fecha_montaje) : "";
+          const cita = o.caso === "pasado" ? ": " + fecha(o.fecha_prev_montaje) : o.caso === "agendado" && o.fecha_prev_montaje ? " para el " + fecha(o.fecha_prev_montaje) : o.caso === "entregado" && o.fecha_montaje ? " el " + fecha(o.fecha_montaje) : "";
           const bot = o.caso === "entregado" ? b(i, "repetido", "Es el mismo pedido, ya está entregado → no crear nada") + b(i, "problema", esTienda ? "Hay un problema con lo entregado → abrirlo y avisar" : "Hay un problema con lo entregado → abrir la orden")
             : o.caso === "incidencia" && esTienda ? b(i, "incid", "Es por ese problema → abrir la incidencia")
             : o.caso === "hoy" && esTienda ? b(i, "hoy", "Es el mismo pedido → no crear nada y abrirlo")
+            : o.caso === "pasado" && esTienda ? b(i, "pasado", "Es el mismo pedido → no crear nada y abrirlo")
             : o.caso === "anulado" ? b(i, "recuperar", "Es el mismo → recuperarlo y revisarlo")
             : b(i, "completar", "Es el mismo pedido → revisar y completar el " + n);
           return '<div style="border:1px solid #cdc0b3;border-left:6px solid ' + col + ';border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:14px"><div><b>' + n + '</b> · <b style="color:' + col + '">' + et + esc(cita) + "</b></div>" +
@@ -135,6 +138,7 @@
           repetido: { nada: "No se ha creado: es el pedido " + n + ", que ya está entregado." },
           problema: { nada: "No se ha creado. Abre el pedido " + n + " para avisar del problema.", abrir: ficha(o) },
           incid: { nada: "No se ha creado. Abre la incidencia " + n + " y usa «Modificar» si falta algo.", abrir: ficha(o) + (esTienda ? "&ir=incid" : "") },
+          pasado: { nada: "No se ha creado. El día de montaje del pedido " + n + " ya pasó: si hay que cambiar algo, llama a ALMMA.", abrir: ficha(o) },
           hoy: { nada: "No se ha creado. El pedido " + n + " se monta hoy: si hay que cambiar algo, llama a ALMMA.", abrir: ficha(o) } }[x.dataset.ac]);
       };
     });
@@ -150,7 +154,7 @@
       client.rpc("antes_de_completar", { p_anyo: anyo, p_orden: orden }).then(r => r, () => ({ data: null })),
     ]);
     if (e1 || !o || e2) throw new Error("No se pudo leer la orden " + anyo + "/" + orden + (e1 || e2 ? ": " + (e1 || e2).message : ""));
-    const av = av0 || {}, caso = casoDe(o), venta = pdf.venta || {};
+    const av = av0 || {}, caso = casoDe(o) === "pasado" ? "agendado" : casoDe(o), venta = pdf.venta || {};
     const merc = (ls || []).filter(l => (l.tipolinea || 1) === 1 && (l.descripcion || "").trim());
     const { doc, sobran } = emparejar(pdf.lineas || [], merc);
     const hayRecibido = merc.some(recibida);
